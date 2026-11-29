@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { CommunityStats } from '../types';
-import { STUDENT_GRATITUDE_STORIES, SIR_LAX_AVATAR } from '../data/mockData';
+import { STUDENT_GRATITUDE_STORIES } from '../data/mockData';
+import { fetchLiveUsage, LiveUsageSummary, pingLiveUsage } from '../services/usageService';
 import {
   BarChart3,
   TrendingUp,
@@ -13,7 +14,9 @@ import {
   MapPin,
   Heart,
   Sparkles,
-  CheckCircle,
+  RefreshCw,
+  Smartphone,
+  Monitor,
 } from 'lucide-react';
 
 interface DashboardTabProps {
@@ -31,6 +34,28 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 }) => {
   const goalMeals = 20000;
   const progressPercent = Math.min(100, Math.round((stats.mealsServed / goalMeals) * 100));
+
+  const [usage, setUsage] = useState<LiveUsageSummary | null>(null);
+  const [refreshingUsage, setRefreshingUsage] = useState(false);
+
+  const loadUsage = useCallback(async (withPing = false) => {
+    setRefreshingUsage(true);
+    const data = withPing ? await pingLiveUsage() : await fetchLiveUsage();
+    if (data) {
+      setUsage(data);
+    }
+    setRefreshingUsage(false);
+  }, []);
+
+  useEffect(() => {
+    loadUsage(true);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadUsage(false);
+      }
+    }, 15000);
+    return () => window.clearInterval(interval);
+  }, [loadUsage]);
 
   return (
     <div className="max-w-6xl mx-auto py-4 px-3 sm:px-4 space-y-6">
@@ -141,6 +166,84 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
           <div className="text-xs text-stone-500 font-semibold mt-0.5">Barangay Learning Hubs</div>
         </div>
+      </div>
+
+      {/* Live App Users Monitor (All Active Learners & Visitors) */}
+      <div className="bg-white rounded-3xl border border-indigo-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base sm:text-lg font-black text-stone-900 font-['Fredoka',sans-serif] flex items-center gap-2">
+              <Users size={18} className="text-indigo-600" />
+              <span>Live App Users Monitor</span>
+            </h3>
+            <p className="text-xs text-stone-500">
+              Live count of learners and supporters using Chat Sir Lax right now (updates automatically).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => loadUsage(true)}
+            disabled={refreshingUsage}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition cursor-pointer disabled:opacity-60"
+          >
+            <RefreshCw size={13} className={refreshingUsage ? 'animate-spin' : ''} />
+            <span>Refresh Counts</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-emerald-800">Active Right Now</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
+            </div>
+            <div className="text-2xl sm:text-3xl font-black text-emerald-950 font-['Fredoka',sans-serif] mt-1">
+              {usage ? usage.activeNow.toLocaleString() : '—'}
+            </div>
+            <div className="text-[10px] text-emerald-700 mt-0.5">Learners currently open</div>
+          </div>
+
+          <div className="bg-sky-50/70 border border-sky-200 rounded-2xl p-3.5">
+            <div className="text-[11px] font-bold text-sky-800">Visitors Today</div>
+            <div className="text-2xl sm:text-3xl font-black text-sky-950 font-['Fredoka',sans-serif] mt-1">
+              {usage ? usage.todayVisitors.toLocaleString() : '—'}
+            </div>
+            <div className="text-[10px] text-sky-700 mt-0.5">Unique devices today</div>
+          </div>
+
+          <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5">
+            <div className="text-[11px] font-bold text-amber-800">Visits This Session</div>
+            <div className="text-2xl sm:text-3xl font-black text-amber-950 font-['Fredoka',sans-serif] mt-1">
+              {usage ? usage.totalSessions.toLocaleString() : '—'}
+            </div>
+            <div className="text-[10px] text-amber-700 mt-0.5">Since server latest boot</div>
+          </div>
+
+          <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-3.5">
+            <div className="text-[11px] font-bold text-rose-800">Chats Answered</div>
+            <div className="text-2xl sm:text-3xl font-black text-rose-950 font-['Fredoka',sans-serif] mt-1">
+              {usage ? usage.liveChatsCount.toLocaleString() : '—'}
+            </div>
+            <div className="text-[10px] text-rose-700 mt-0.5">Sir Lax replies sent live</div>
+          </div>
+        </div>
+
+        {usage && (
+          <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-stone-600">
+            <span className="inline-flex items-center gap-1 bg-stone-100 px-2.5 py-1 rounded-lg font-semibold">
+              <Smartphone size={13} className="text-sky-600" />
+              Mobile Web Active: <strong>{usage.breakdown.mobileWeb}</strong>
+            </span>
+            <span className="inline-flex items-center gap-1 bg-stone-100 px-2.5 py-1 rounded-lg font-semibold">
+              <Monitor size={13} className="text-indigo-600" />
+              Desktop Web Active: <strong>{usage.breakdown.desktopWeb}</strong>
+            </span>
+            <span className="inline-flex items-center gap-1 bg-stone-100 px-2.5 py-1 rounded-lg font-semibold">
+              <Smartphone size={13} className="text-emerald-600" />
+              Android APK Active: <strong>{usage.breakdown.androidApk}</strong>
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Achievements Motivation Banner */}

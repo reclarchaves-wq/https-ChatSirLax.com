@@ -56,6 +56,83 @@ let communityStats = {
   adSponsoredMeals: 2150,
 };
 
+type UsagePlatform = 'android-apk' | 'mobile-web' | 'desktop-web';
+
+const getManilaDateKey = (): string =>
+  new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+
+const activeSessions = new Map<string, { lastSeen: number; platform: UsagePlatform }>();
+const seenSessions = new Set<string>();
+let usageDayKey = getManilaDateKey();
+const todayVisitors = new Set<string>();
+let liveChatsCount = 0;
+
+function rollUsageDayIfNeeded() {
+  const currentDay = getManilaDateKey();
+  if (currentDay !== usageDayKey) {
+    usageDayKey = currentDay;
+    todayVisitors.clear();
+  }
+}
+
+function getUsageSummary() {
+  rollUsageDayIfNeeded();
+  const now = Date.now();
+  const cutoff = now - 90_000;
+  let androidApk = 0;
+  let mobileWeb = 0;
+  let desktopWeb = 0;
+
+  for (const [sid, info] of activeSessions.entries()) {
+    if (info.lastSeen < cutoff) {
+      activeSessions.delete(sid);
+    } else if (info.platform === 'android-apk') {
+      androidApk += 1;
+    } else if (info.platform === 'mobile-web') {
+      mobileWeb += 1;
+    } else {
+      desktopWeb += 1;
+    }
+  }
+
+  return {
+    activeNow: activeSessions.size,
+    todayVisitors: todayVisitors.size,
+    totalSessions: seenSessions.size,
+    liveChatsCount,
+    breakdown: {
+      androidApk,
+      mobileWeb,
+      desktopWeb,
+    },
+  };
+}
+
+app.post('/api/usage/ping', (req, res) => {
+  rollUsageDayIfNeeded();
+  const rawSid = typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim().slice(0, 64) : '';
+  const rawVid = typeof req.body?.visitorId === 'string' ? req.body.visitorId.trim().slice(0, 64) : '';
+  const rawPlatform = req.body?.platform;
+  const platform: UsagePlatform =
+    rawPlatform === 'android-apk' || rawPlatform === 'mobile-web' || rawPlatform === 'desktop-web'
+      ? rawPlatform
+      : 'desktop-web';
+
+  if (rawSid) {
+    activeSessions.set(rawSid, { lastSeen: Date.now(), platform });
+    seenSessions.add(rawSid);
+  }
+  if (rawVid) {
+    todayVisitors.add(rawVid);
+  }
+
+  res.json(getUsageSummary());
+});
+
+app.get('/api/usage', (_req, res) => {
+  res.json(getUsageSummary());
+});
+
 // API route for chat with Sir Lax (Gemini only)
 app.post('/api/chat', async (req, res) => {
   try {
@@ -77,6 +154,7 @@ app.post('/api/chat', async (req, res) => {
     });
 
     communityStats.homeworkSolved += 1;
+    liveChatsCount += 1;
     return res.json(result);
   } catch (error: any) {
     const status = typeof error?.statusCode === 'number' ? error.statusCode : 500;

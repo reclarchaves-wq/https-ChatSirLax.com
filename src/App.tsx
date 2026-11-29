@@ -39,6 +39,7 @@ import {
 import { checkServerHealth, getApiBaseUrl } from './services/chatService';
 import { showNativeBannerAd, showNativeRewardedAd } from './services/admobService';
 import { syncAdSenseAccount } from './services/adsenseService';
+import { pingLiveUsage } from './services/usageService';
 import { SpeechService } from './services/speechService';
 import {
   createInitialStreakState,
@@ -203,6 +204,7 @@ export default function App() {
     if (health.online) {
       setIsOffline(false);
       setGeminiReady(health.geminiConfigured || health.openaiConfigured);
+      pingLiveUsage().catch(() => {});
     }
   }, [activeTab]);
 

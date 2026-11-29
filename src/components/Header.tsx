@@ -1,6 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { SIR_LAX_AVATAR } from '../data/mockData';
-import { Wifi, WifiOff, Sparkles, HeartHandshake, ShieldCheck, Download, Trophy, Flame, UserCheck } from 'lucide-react';
+import {
+  Wifi,
+  WifiOff,
+  Sparkles,
+  HeartHandshake,
+  ShieldCheck,
+  Download,
+  Trophy,
+  Flame,
+  UserCheck,
+  Share2,
+  Check,
+} from 'lucide-react';
 import { LanguageMode } from '../types';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
@@ -44,7 +57,47 @@ export const Header: React.FC<HeaderProps> = ({
   mealsCount,
 }) => {
   const { isInstallable, isInstalled } = usePWAInstall();
+  const [shareFeedback, setShareFeedback] = useState<'idle' | 'shared' | 'copied'>('idle');
   const firstName = studentName ? studentName.trim().split(/\s+/)[0] : '';
+
+  const handleShareApp = async () => {
+    let shareUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    try {
+      if (Capacitor.isNativePlatform()) {
+        shareUrl = 'https://ais-pre-zny3pqynnj3ze7qcc35dln-843808826475.asia-east1.run.app';
+      }
+    } catch {}
+
+    const shareData = {
+      title: 'Chat Sir Lax',
+      text: 'Free AI tutor, homework helper & offline study packs for Filipino students! Try Chat Sir Lax:',
+      url: shareUrl,
+    };
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share(shareData);
+        setShareFeedback('shared');
+        window.setTimeout(() => setShareFeedback('idle'), 2500);
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') {
+          return;
+        }
+        // Fall through to clipboard fallback if Web Share fails
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard && shareUrl) {
+      try {
+        await navigator.clipboard.writeText(`${shareData.text} ${shareUrl}`);
+        setShareFeedback('copied');
+        window.setTimeout(() => setShareFeedback('idle'), 2500);
+      } catch {
+        // Ignore clipboard denial
+      }
+    }
+  };
 
   return (
     <header className="sticky top-0 z-30 bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-600 text-white shadow-md border-b-4 border-amber-300 [@media(max-height:480px)]:static">
@@ -247,6 +300,28 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="hidden sm:inline">Feed Students</span>
             <span className="bg-black/25 px-1.5 py-0.5 rounded-full text-[11px]">
               {mealsCount.toLocaleString()}
+            </span>
+          </button>
+
+          {/* Share App button (Web Share API + clipboard fallback) */}
+          <button
+            type="button"
+            onClick={handleShareApp}
+            className="flex items-center gap-1.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 rounded-xl shadow-md transition transform hover:scale-105 cursor-pointer border border-sky-300/80"
+            title="Share Chat Sir Lax with classmates"
+            aria-label="Share App"
+          >
+            {shareFeedback !== 'idle' ? (
+              <Check size={15} className="text-emerald-200" />
+            ) : (
+              <Share2 size={15} className="text-sky-100" />
+            )}
+            <span className="hidden sm:inline">
+              {shareFeedback === 'shared'
+                ? 'Shared!'
+                : shareFeedback === 'copied'
+                ? 'Copied!'
+                : 'Share App'}
             </span>
           </button>
 
