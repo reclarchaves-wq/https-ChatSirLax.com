@@ -332,11 +332,15 @@ async function generateTutorReply(
   let lastError: any = null;
 
   if (genAI) {
-    const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen'];
-    for (let i = 0; i < modelsToTry.length; i++) {
-      const model = modelsToTry[i];
+    const attempts: Array<{ model: string; timeoutMs: number }> = [
+      { model: 'gemini-4-hydrogen', timeoutMs: 8500 },
+      { model: 'gemini-3.1-flash-lite', timeoutMs: 10000 },
+      { model: 'gemini-4-hydrogen', timeoutMs: 12000 },
+    ];
+    for (let i = 0; i < attempts.length; i++) {
+      const { model, timeoutMs } = attempts[i];
       try {
-        const reply = await callModelWithTimeout(genAI, model, contents, systemPrompt, 18000);
+        const reply = await callModelWithTimeout(genAI, model, contents, systemPrompt, timeoutMs);
         return { reply, source: 'ai' };
       } catch (err: any) {
         lastError = err;
@@ -345,8 +349,8 @@ async function generateTutorReply(
         if (!isTransientGeminiError(err) && !isSecondaryModel) {
           break;
         }
-        if (i < modelsToTry.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 300));
+        if (i < attempts.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
         }
       }
     }

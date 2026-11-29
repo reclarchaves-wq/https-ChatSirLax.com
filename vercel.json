@@ -37,7 +37,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/ads.txt", "destination": "/api/ads-txt" },
     { "source": "/manifest.webmanifest", "destination": "/manifest.json" },
-    { "source": "/((?!api/|\\.well-known/|assets/|sw\\.js|manifest\\.json|manifest\\.webmanifest|pwa-.*|apple-touch-icon\\.png).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|\\.well-known/|assets/|sw\\.js|ads\\.txt|robots\\.txt|manifest\\.json|manifest\\.webmanifest|pwa-.*|apple-touch-icon\\.png).*)", "destination": "/index.html" }
   ]
 }

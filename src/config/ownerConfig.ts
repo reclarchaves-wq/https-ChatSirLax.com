@@ -7,16 +7,16 @@ export const OFFICIAL_OWNER = {
   packageId: 'com.chatsirlax.app',
   effectiveDate: 'November 25, 2026',
   fundAllocation: {
-    freshFoodPercent: 60,
-    collegePantryPercent: 25,
-    schoolSuppliesPercent: 15,
+    studentFoodAndSuppliesPercent: 75,
+    creatorEffortPercent: 20,
+    geminiAiPercent: 5,
     ownerAdminCapNote:
-      '0% personal enrichment from community food donations; core tutoring and offline study packs remain 100% free.',
+      '75% funds student food, school supplies & community functionality; 20% supports creator effort & maintenance; 5% keeps Gemini AI active and free for learners.',
   },
   policies: {
     conflictOfInterest:
-      'All sponsorships, ad-supported meal allocations, and outreach donations designated for Chat Sir Lax are stewarded under Reclar D. Chaves strictly in a segregated outreach ledger, separate from personal funds, and disbursed exclusively for verified student meals, school kits, and community tutoring hubs.',
+      'All sponsorships, AdMob/sponsor ad units, and community donations designated for Chat Sir Lax are routed securely under Reclar D. Chaves to sustain student food, school supplies, creator maintenance, and free Gemini AI access.',
     verificationNotice:
-      'In-app meal counters track community engagement and test pledges. Live monetary donations and official sponsorship receipts are coordinated and verified directly through the rightful owner (reclarchaves@gmail.com) or formally partnered local school/barangay hubs.',
+      'Live GCash payment and ad payout routing details stay private on the server. When PAYMONGO_SECRET_KEY and payout accounts are configured in server secrets, donations route automatically without exposing account or split details on screen.',
   },
 } as const;

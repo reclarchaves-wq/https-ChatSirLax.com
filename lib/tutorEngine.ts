@@ -295,6 +295,53 @@ async function callOpenAiFailover(
   }
 }
 
+let lastGeminiWarmAt = 0;
+let lastGeminiWarmOk = false;
+let inFlightWarm: Promise<boolean> | null = null;
+const GEMINI_WARM_TTL_MS = 90000;
+
+export function markGeminiWarm(): void {
+  lastGeminiWarmAt = Date.now();
+  lastGeminiWarmOk = true;
+}
+
+export async function warmGeminiConnection(genAI: GoogleGenAI | null): Promise<boolean> {
+  if (!genAI) return false;
+  const now = Date.now();
+  if (lastGeminiWarmOk && now - lastGeminiWarmAt < GEMINI_WARM_TTL_MS) {
+    return true;
+  }
+  if (inFlightWarm) {
+    return inFlightWarm;
+  }
+
+  inFlightWarm = (async () => {
+    try {
+      const apiPromise = genAI.models.generateContent({
+        model: 'gemini-3.1-flash-lite',
+        contents: [{ role: 'user', parts: [{ text: 'ok' }] }],
+        config: { maxOutputTokens: 1 },
+      });
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('warm timeout')), 4500)
+      );
+      await Promise.race([apiPromise, timeoutPromise]);
+      lastGeminiWarmAt = Date.now();
+      lastGeminiWarmOk = true;
+      return true;
+    } catch (err: any) {
+      console.warn('Gemini keep-warm ping note:', err?.message || err);
+      lastGeminiWarmAt = Date.now();
+      lastGeminiWarmOk = false;
+      return false;
+    } finally {
+      inFlightWarm = null;
+    }
+  })();
+
+  return inFlightWarm;
+}
+
 export async function generateTutorReply(
   genAI: GoogleGenAI | null,
   payload: ChatRequestPayload
@@ -333,11 +380,16 @@ export async function generateTutorReply(
   let lastError: any = null;
 
   if (genAI) {
-    const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen'];
-    for (let i = 0; i < modelsToTry.length; i++) {
-      const model = modelsToTry[i];
+    const attempts: Array<{ model: string; timeoutMs: number }> = [
+      { model: 'gemini-4-hydrogen', timeoutMs: 12000 },
+      { model: 'gemini-3.1-flash-lite', timeoutMs: 10000 },
+      { model: 'gemini-4-hydrogen', timeoutMs: 14000 },
+    ];
+    for (let i = 0; i < attempts.length; i++) {
+      const { model, timeoutMs } = attempts[i];
       try {
-        const reply = await callModelWithTimeout(genAI, model, contents, systemPrompt, 18000);
+        const reply = await callModelWithTimeout(genAI, model, contents, systemPrompt, timeoutMs);
+        markGeminiWarm();
         return { reply, source: 'ai' };
       } catch (err: any) {
         lastError = err;
@@ -346,8 +398,8 @@ export async function generateTutorReply(
         if (!isTransientGeminiError(err) && !isSecondaryModel) {
           break;
         }
-        if (i < modelsToTry.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 300));
+        if (i < attempts.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
         }
       }
     }

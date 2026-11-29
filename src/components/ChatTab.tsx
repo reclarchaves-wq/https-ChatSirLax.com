@@ -41,6 +41,10 @@ interface ChatTabProps {
   language: LanguageMode;
   fontSize: 'normal' | 'large' | 'huge';
   onSolveHomework?: () => void;
+  onChatTurnCompleted?: () => void;
+  chatAdLocked?: boolean;
+  chatsRemainingBeforeAd?: number;
+  onTriggerContinueAd?: () => void;
   authUser: User | null;
   studentProfile: StudentProfile | null;
   savedMessages: ChatMessage[];
@@ -53,6 +57,10 @@ export const ChatTab: React.FC<ChatTabProps> = ({
   language,
   fontSize,
   onSolveHomework,
+  onChatTurnCompleted,
+  chatAdLocked = false,
+  chatsRemainingBeforeAd = 2,
+  onTriggerContinueAd,
   authUser,
   studentProfile,
   savedMessages,
@@ -173,6 +181,11 @@ export const ChatTab: React.FC<ChatTabProps> = ({
     const text = (textToSend || input).trim();
     if (!text || loading) return;
 
+    if (chatAdLocked) {
+      onTriggerContinueAd?.();
+      return;
+    }
+
     SpeechService.stopSpeaking();
     setActiveSpeechId(null);
     setSpeechNotice(null);
@@ -265,8 +278,9 @@ export const ChatTab: React.FC<ChatTabProps> = ({
         setGuestMessages((prev) => [...prev, botMsg]);
       }
 
-      // Count every solved question toward Daily Study Streak and Homework milestones
+      // Count every solved question toward Daily Study Streak, Homework milestones & 2-chat ad cadence
       if (onSolveHomework) onSolveHomework();
+      if (onChatTurnCompleted) onChatTurnCompleted();
 
       // Trigger celebration confetti on math, DIY, or explicit homework queries
       if (
@@ -388,7 +402,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
   const studentDisplayName = studentProfile?.displayName?.trim() || authUser?.displayName?.trim();
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-250px)] min-h-[420px] max-h-[700px] max-w-4xl mx-auto bg-stone-50 rounded-2xl shadow-md border-2 border-amber-300 overflow-hidden my-2">
+    <div className="flex flex-col h-[calc(100dvh-215px)] sm:h-[calc(100dvh-235px)] min-h-[280px] sm:min-h-[380px] md:min-h-[460px] max-h-[760px] max-w-4xl mx-auto bg-stone-50 rounded-2xl shadow-md border-2 border-amber-300 overflow-hidden my-1.5 sm:my-2">
       {/* Always-alert Online & Student Memory Strip */}
       <div
         className={`shrink-0 px-3 py-1.5 border-b flex flex-wrap items-center justify-between gap-2 text-xs ${
@@ -478,12 +492,12 @@ export const ChatTab: React.FC<ChatTabProps> = ({
       </div>
 
       {/* Control bar: Modes & Grade selector */}
-      <div className="shrink-0 bg-amber-100/70 border-b border-amber-200 p-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="shrink-0 bg-amber-100/70 border-b border-amber-200 p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
         {/* Mode pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-full">
           <button
             onClick={() => setMode('homework')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
               mode === 'homework'
                 ? 'bg-amber-500 text-white shadow-xs'
                 : 'bg-white text-stone-700 hover:bg-amber-200/50'
@@ -495,7 +509,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
 
           <button
             onClick={() => setMode('diy')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
               mode === 'diy'
                 ? 'bg-amber-500 text-white shadow-xs'
                 : 'bg-white text-stone-700 hover:bg-amber-200/50'
@@ -507,7 +521,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
 
           <button
             onClick={() => setMode('math')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
               mode === 'math'
                 ? 'bg-amber-500 text-white shadow-xs'
                 : 'bg-white text-stone-700 hover:bg-amber-200/50'
@@ -519,7 +533,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
 
           <button
             onClick={() => setMode('interactive')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
               mode === 'interactive'
                 ? 'bg-amber-500 text-white shadow-xs'
                 : 'bg-white text-stone-700 hover:bg-amber-200/50'
@@ -531,13 +545,13 @@ export const ChatTab: React.FC<ChatTabProps> = ({
         </div>
 
         {/* Grade level & college course selector */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-stone-700">
-          <GraduationCap size={15} className="text-amber-700" />
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-stone-700 max-w-full">
+          <GraduationCap size={15} className="text-amber-700 shrink-0" />
           <select
             value={gradeLevel}
             onChange={(e) => setGradeLevel(e.target.value as GradeLevel)}
             aria-label="Education Level"
-            className="bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-amber-900 focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer"
+            className="bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-amber-900 focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer max-w-[175px] sm:max-w-none"
           >
             <option value="grade-1">Elementary (Grade 1–3)</option>
             <option value="grade-4">Elementary (Grade 4–6)</option>
@@ -550,7 +564,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
             value={courseTrack}
             onChange={(e) => setCourseTrack(e.target.value as EducationCourseTrack)}
             aria-label="Subject or College Course"
-            className="bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-stone-800 focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer"
+            className="bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-stone-800 focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer max-w-[165px] sm:max-w-none"
           >
             <option value="all-subjects">All Subjects &amp; Courses</option>
             <option value="elementary-core">Elementary Core (Grades 1–6)</option>
@@ -747,6 +761,23 @@ export const ChatTab: React.FC<ChatTabProps> = ({
         </div>
       )}
 
+      {/* Ad-to-Continue Prompt after every 2 Sir Lax replies */}
+      {chatAdLocked && (
+        <div className="shrink-0 bg-amber-100 border-t-2 border-amber-400 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+          <div className="font-bold flex items-center gap-1.5">
+            <Sparkles size={15} className="text-amber-700 shrink-0" />
+            <span>Watch 1 quick sponsor ad to continue chatting with Sir Lax!</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onTriggerContinueAd?.()}
+            className="bg-amber-600 hover:bg-amber-700 text-white font-black text-xs px-3 py-1.5 rounded-xl shadow-xs cursor-pointer transition"
+          >
+            Watch Ad &amp; Continue (+2 Chats)
+          </button>
+        </div>
+      )}
+
       {/* Input area */}
       <div className="shrink-0 bg-white border-t-2 border-amber-300 p-2.5 sm:p-3">
         <form
@@ -799,9 +830,15 @@ export const ChatTab: React.FC<ChatTabProps> = ({
 
         {/* Quick hint for kids */}
         <div className="mt-1.5 flex items-center justify-between text-[11px] text-stone-500 px-1">
-          <span>💡 Tap 🎙️ to talk if typing is hard</span>
+          <span>
+            {chatAdLocked
+              ? 'Ad required to unlock 2 more free chats'
+              : `💡 Tap 🎙️ to talk • ${chatsRemainingBeforeAd} free chat${
+                  chatsRemainingBeforeAd === 1 ? '' : 's'
+                } before quick ad`}
+          </span>
           <span className="font-semibold text-amber-800">
-            {studentProfile ? 'Cloud Memory Active • 100% Free' : '100% Free Educational Support'}
+            {studentProfile ? 'Cloud Memory Active • Free' : '100% Free Education'}
           </span>
         </div>
       </div>

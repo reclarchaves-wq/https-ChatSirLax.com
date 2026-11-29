@@ -19,6 +19,7 @@ import { RewardedAdModal } from './components/RewardedAdModal';
 import { InstallModal } from './components/InstallModal';
 import { LegalGovernanceModal, GovernanceDocTab } from './components/LegalGovernanceModal';
 import { BottomBannerAd } from './components/BottomBannerAd';
+import { DancingDonationBox } from './components/DancingDonationBox';
 import { Footer } from './components/Footer';
 import { INITIAL_COMMUNITY_STATS, INITIAL_OFFLINE_PACKS } from './data/mockData';
 import {
@@ -36,6 +37,8 @@ import {
   subscribeStudentProfile,
 } from './services/studentProfileService';
 import { checkServerHealth, getApiBaseUrl } from './services/chatService';
+import { showNativeBannerAd, showNativeRewardedAd } from './services/admobService';
+import { syncAdSenseAccount } from './services/adsenseService';
 import { SpeechService } from './services/speechService';
 import {
   createInitialStreakState,
@@ -155,9 +158,17 @@ export default function App() {
     streakState.longestStreak >= 14 || streakState.currentStreak >= 14,
   ].filter(Boolean).length;
 
-  // Modals
+  // Modals & Every-2-Chats Ad Gate
   const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
   const [isRewardedAdModalOpen, setIsRewardedAdModalOpen] = useState(false);
+  const [rewardedAdPurpose, setRewardedAdPurpose] = useState<'feed' | 'continue-chat'>('feed');
+  const [chatsSinceAd, setChatsSinceAd] = useState<number>(() => {
+    const raw = Number(localStorage.getItem('csl_chats_since_ad'));
+    return Number.isFinite(raw) && raw >= 0 ? raw : 0;
+  });
+  const [chatAdLocked, setChatAdLocked] = useState<boolean>(() => {
+    return localStorage.getItem('csl_chat_ad_locked') === 'true';
+  });
   const [governanceTab, setGovernanceTab] = useState<GovernanceDocTab>(() => {
     if (typeof window !== 'undefined') {
       const docParam = new URLSearchParams(window.location.search).get('doc') as GovernanceDocTab | null;
@@ -187,14 +198,26 @@ export default function App() {
       return;
     }
     setIsOffline(false);
-    const health = await checkServerHealth(4000);
+    const health = await checkServerHealth(5000, activeTab === 'chat');
     if (health.online) {
       setIsOffline(false);
       setGeminiReady(health.geminiConfigured || health.openaiConfigured);
     }
+  }, [activeTab]);
+
+  // Activate AdMob native banner (APK) and AdSense web verification/Auto Ads (browser)
+  useEffect(() => {
+    showNativeBannerAd().catch(() => {});
+    syncAdSenseAccount().catch(() => {});
+
+    const handleAdsUpdated = () => {
+      syncAdSenseAccount().catch(() => {});
+    };
+    window.addEventListener('csl-ads-updated', handleAdsUpdated);
+    return () => window.removeEventListener('csl-ads-updated', handleAdsUpdated);
   }, []);
 
-  // Firebase Auth & Student Memory Subscriptions
+  // Firebase Student Auth & Memory Subscriptions
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
       setAuthUser(user);
@@ -251,7 +274,7 @@ export default function App() {
       if (document.visibilityState === 'visible') {
         syncOnlineStatus();
       }
-    }, 25000);
+    }, 18000);
 
     const handleDayAndConnectivitySync = () => {
       if (document.visibilityState === 'visible') {
@@ -272,6 +295,7 @@ export default function App() {
     };
 
     window.addEventListener('focus', handleDayAndConnectivitySync);
+    window.addEventListener('pageshow', handleDayAndConnectivitySync);
     document.addEventListener('visibilitychange', handleDayAndConnectivitySync);
 
     return () => {
@@ -279,6 +303,7 @@ export default function App() {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('focus', handleDayAndConnectivitySync);
+      window.removeEventListener('pageshow', handleDayAndConnectivitySync);
       document.removeEventListener('visibilitychange', handleDayAndConnectivitySync);
     };
   }, [syncOnlineStatus]);
@@ -383,8 +408,8 @@ export default function App() {
     }
   };
 
-  // Handle watching ad to feed
-  const handleWatchAdReward = () => {
+  // Handle watching ad to feed or unlock next 2 Sir Lax chats
+  const handleWatchAdReward = (type: 'ad-watch' | 'chat-ad-gate' = 'ad-watch') => {
     setStats((prev) => {
       const updated = {
         ...prev,
@@ -416,13 +441,58 @@ export default function App() {
       return updated;
     });
 
+    // Unlock the next 2 Sir Lax chat conversations after completing the ad
+    setChatsSinceAd(0);
+    setChatAdLocked(false);
+    localStorage.setItem('csl_chats_since_ad', '0');
+    localStorage.setItem('csl_chat_ad_locked', 'false');
+
     if (!isOffline) {
       fetch(`${getApiBaseUrl()}/api/support-meal`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'ad-watch', count: 1 }),
+        body: JSON.stringify({ type, count: 1 }),
       }).catch((e) => console.log('Offline queue:', e));
     }
+  };
+
+  const handleWatchOrRewardedAd = async () => {
+    const nativeResult = await showNativeRewardedAd();
+    if (nativeResult.supported) {
+      if (nativeResult.rewarded) {
+        handleWatchAdReward('ad-watch');
+      }
+      return;
+    }
+    setRewardedAdPurpose('feed');
+    setIsRewardedAdModalOpen(true);
+  };
+
+  const triggerContinueChatAd = async () => {
+    const nativeResult = await showNativeRewardedAd();
+    if (nativeResult.supported) {
+      if (nativeResult.rewarded) {
+        handleWatchAdReward('chat-ad-gate');
+      }
+      return;
+    }
+    setRewardedAdPurpose('continue-chat');
+    setIsRewardedAdModalOpen(true);
+  };
+
+  const handleChatTurnCompleted = () => {
+    setChatsSinceAd((prev) => {
+      const next = prev + 1;
+      localStorage.setItem('csl_chats_since_ad', String(next));
+      if (next >= 2) {
+        setChatAdLocked(true);
+        localStorage.setItem('csl_chat_ad_locked', 'true');
+        window.setTimeout(() => {
+          triggerContinueChatAd();
+        }, 1100);
+      }
+      return next;
+    });
   };
 
   const handleSolveHomework = () => {
@@ -591,6 +661,10 @@ export default function App() {
             language={language}
             fontSize={fontSize}
             onSolveHomework={handleSolveHomework}
+            onChatTurnCompleted={handleChatTurnCompleted}
+            chatAdLocked={chatAdLocked}
+            chatsRemainingBeforeAd={Math.max(0, 2 - chatsSinceAd)}
+            onTriggerContinueAd={triggerContinueChatAd}
             authUser={authUser}
             studentProfile={studentProfile}
             savedMessages={savedMessages}
@@ -621,7 +695,7 @@ export default function App() {
             onSolveHomeworkQuick={handleSolveHomework}
             onSimulateNextDay={handleSimulateNextDay}
             onSponsorMealQuick={(count) => handleSponsorMeal(count)}
-            onWatchAdQuick={() => setIsRewardedAdModalOpen(true)}
+            onWatchAdQuick={handleWatchOrRewardedAd}
           />
         )}
 
@@ -638,7 +712,7 @@ export default function App() {
           <FeedingTab
             stats={stats}
             onSponsorMeal={handleSponsorMeal}
-            onWatchAdToFeed={() => setIsRewardedAdModalOpen(true)}
+            onWatchAdToFeed={handleWatchOrRewardedAd}
             onOpenGovernance={handleOpenGovernance}
           />
         )}
@@ -649,7 +723,7 @@ export default function App() {
           <DashboardTab
             stats={stats}
             onOpenFeedModal={() => setActiveTab('feeding')}
-            onWatchAdToFeed={() => setIsRewardedAdModalOpen(true)}
+            onWatchAdToFeed={handleWatchOrRewardedAd}
             onNavigateToAchievements={() => setActiveTab('achievements')}
           />
         )}
@@ -657,14 +731,21 @@ export default function App() {
         {activeTab === 'monetization' && (
           <AdUnitsTab
             stats={stats}
-            onWatchAdToFeed={() => setIsRewardedAdModalOpen(true)}
+            onWatchAdToFeed={handleWatchOrRewardedAd}
+            onTestContinueChatAd={triggerContinueChatAd}
             onOpenGovernance={handleOpenGovernance}
           />
         )}
       </main>
 
-      {/* Non-intrusive Bottom Banner Ad Simulation */}
-      <BottomBannerAd onWatchAd={() => setIsRewardedAdModalOpen(true)} />
+      {/* Floating Animated Community Donation Box */}
+      <DancingDonationBox
+        onDonationRecorded={(meals) => handleSponsorMeal(meals, 'Community Donation Box')}
+        onWatchAd={handleWatchOrRewardedAd}
+      />
+
+      {/* Non-intrusive Bottom Banner Ad & AdMob Unit */}
+      <BottomBannerAd onWatchAd={handleWatchOrRewardedAd} />
 
       {/* Footer */}
       <Footer
@@ -677,7 +758,10 @@ export default function App() {
       <RewardedAdModal
         isOpen={isRewardedAdModalOpen}
         onClose={() => setIsRewardedAdModalOpen(false)}
-        onCompleted={handleWatchAdReward}
+        onCompleted={() =>
+          handleWatchAdReward(rewardedAdPurpose === 'continue-chat' ? 'chat-ad-gate' : 'ad-watch')
+        }
+        purpose={rewardedAdPurpose}
       />
 
       <InstallModal

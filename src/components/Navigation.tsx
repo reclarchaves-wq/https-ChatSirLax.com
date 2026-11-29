@@ -79,9 +79,9 @@ export const Navigation: React.FC<NavigationProps> = ({
   ];
 
   return (
-    <nav className="bg-white border-b border-amber-200 sticky top-[80px] sm:top-[88px] z-20 shadow-xs">
+    <nav className="bg-white border-b border-amber-200 sticky top-0 md:top-[96px] z-20 shadow-xs [@media(max-height:480px)]:static">
       <div className="max-w-7xl mx-auto px-2 sm:px-4">
-        <div className="flex items-center space-x-1 sm:space-x-2 overflow-x-auto py-2 no-scrollbar">
+        <div className="flex items-center space-x-1 sm:space-x-2 overflow-x-auto py-1.5 sm:py-2 no-scrollbar">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;

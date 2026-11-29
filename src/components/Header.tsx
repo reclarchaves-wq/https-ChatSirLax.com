@@ -47,9 +47,9 @@ export const Header: React.FC<HeaderProps> = ({
   const firstName = studentName ? studentName.trim().split(/\s+/)[0] : '';
 
   return (
-    <header className="sticky top-0 z-30 bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-600 text-white shadow-md border-b-4 border-amber-300">
+    <header className="sticky top-0 z-30 bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-600 text-white shadow-md border-b-4 border-amber-300 [@media(max-height:480px)]:static">
       {/* Top micro bar for live online alert status & feeding announcement */}
-      <div className="bg-amber-800/80 px-3 py-1 text-xs flex flex-wrap items-center justify-between text-amber-100 gap-2 border-b border-amber-700/50">
+      <div className="bg-amber-800/80 px-2.5 sm:px-3 py-1 text-xs flex flex-wrap items-center justify-between text-amber-100 gap-1.5 border-b border-amber-700/50 [@media(max-height:480px)]:hidden">
         <div className="flex items-center gap-2 font-medium">
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-amber-950 uppercase tracking-wide">
             APK Mission
@@ -102,39 +102,39 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Main header body */}
-      <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-4 py-2 sm:py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
         {/* Brand identity */}
-        <div className="flex items-center gap-3">
-          <div className="relative group cursor-pointer" onClick={onOpenInstallModal}>
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-white shadow-md bg-white p-0.5 transform transition group-hover:scale-105">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="relative group cursor-pointer shrink-0" onClick={onOpenInstallModal}>
+            <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-white shadow-md bg-white p-0.5 transform transition group-hover:scale-105">
               <img
                 src={SIR_LAX_AVATAR}
                 alt="Chat Sir Lax Avatar"
                 className="w-full h-full object-cover rounded-xl"
               />
             </div>
-            <span className="absolute -bottom-1 -right-1 bg-yellow-400 text-amber-950 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full border border-amber-900 shadow">
+            <span className="absolute -bottom-1 -right-1 bg-yellow-400 text-amber-950 text-[8px] sm:text-[9px] font-extrabold px-1 sm:px-1.5 py-0.2 rounded-full border border-amber-900 shadow">
               APK
             </span>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-sm font-['Fredoka',sans-serif]">
+              <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white drop-shadow-sm font-['Fredoka',sans-serif] truncate">
                 Chat Sir Lax
               </h1>
-              <span className="hidden md:inline-flex items-center gap-1 text-[11px] bg-amber-400/30 text-amber-100 px-2 py-0.5 rounded-full border border-amber-200/40">
+              <span className="hidden md:inline-flex items-center gap-1 text-[11px] bg-amber-400/30 text-amber-100 px-2 py-0.5 rounded-full border border-amber-200/40 shrink-0">
                 <ShieldCheck size={12} /> Verified Teacher Bot
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-amber-100 font-medium line-clamp-1">
-              Easy English &bull; Homework &bull; DIY Projects &bull; Voice Assistant
+            <p className="text-[11px] sm:text-sm text-amber-100 font-medium line-clamp-1">
+              Easy English &bull; Homework &bull; DIY &bull; Voice
             </p>
           </div>
         </div>
 
         {/* Action controls */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap sm:flex-nowrap justify-end ml-auto">
           {/* Font Size Accessibility Toggler */}
           <div className="hidden lg:flex items-center bg-amber-700/60 rounded-xl p-0.5 border border-amber-500/50 text-xs">
             <button
@@ -170,7 +170,7 @@ export const Header: React.FC<HeaderProps> = ({
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as LanguageMode)}
-            className="bg-amber-700/90 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-1.5 border border-amber-400/50 focus:outline-none focus:ring-2 focus:ring-yellow-300 shadow-sm cursor-pointer"
+            className="bg-amber-700/90 hover:bg-amber-700 text-white text-[11px] sm:text-sm font-semibold rounded-xl px-2 sm:px-2.5 py-1.5 border border-amber-400/50 focus:outline-none focus:ring-2 focus:ring-yellow-300 shadow-sm cursor-pointer max-w-[118px] sm:max-w-none"
           >
             <option value="simple-english">🌟 Simple English</option>
             <option value="filipino">🇵🇭 Tagalog / Filipino</option>

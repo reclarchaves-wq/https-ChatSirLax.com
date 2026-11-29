@@ -1,5 +1,5 @@
 // Chat Sir Lax Service Worker (Offline-Ready PWA Shell & Runtime Asset Caching)
-const CACHE_NAME = 'chatsirlax-v3';
+const CACHE_NAME = 'chatsirlax-v4';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',

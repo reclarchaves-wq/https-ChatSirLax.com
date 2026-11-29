@@ -58,11 +58,27 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
     }
   };
 
-  const copyShareLink = () => {
+  const copyShareLink = async () => {
     const url = window.location.origin;
-    navigator.clipboard.writeText(url);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2500);
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: 'Chat Sir Lax - Libreng AI Tutor at Pag-asa',
+          text: 'Libreng AI Tutor para sa mga estudyante! Piso ay mahalagang tulong sa kabataang estudyante!',
+          url,
+        });
+        return;
+      } catch {
+        // user dismissed share sheet; fall back to copying link
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2500);
+    } catch {
+      // ignore
+    }
   };
 
   return (
@@ -126,10 +142,10 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
               <button
                 onClick={copyShareLink}
                 className="py-3 px-3 bg-white hover:bg-stone-50 border border-stone-200 text-stone-800 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                title="Copy app link to send to students or family"
+                title="Share Chat Sir Lax app"
               >
-                {isCopied ? <Check size={15} className="text-emerald-600" /> : <Copy size={15} />}
-                <span>{isCopied ? 'Copied!' : 'Link'}</span>
+                {isCopied ? <Check size={15} className="text-emerald-600" /> : <Share2 size={15} />}
+                <span>{isCopied ? 'Shared / Copied!' : 'Share App'}</span>
               </button>
             </div>
 
@@ -249,7 +265,7 @@ cd android && ./gradlew assembleDebug bundleRelease`}
                       <ExternalLink size={12} className="text-sky-600" />
                     </div>
                     <p className="text-[11px] text-stone-600 leading-relaxed">
-                      Paste <strong>{typeof window !== 'undefined' ? window.location.origin : 'your published app URL'}</strong> into <strong>pwabuilder.com</strong> and click <strong>Package for Stores &rarr; Android</strong>. Set your store Privacy Policy to <code>{typeof window !== 'undefined' ? `${window.location.origin}/?doc=privacy` : '/?doc=privacy'}</code>.
+                      Paste your published app address into <strong>pwabuilder.com</strong> and click <strong>Package for Stores &rarr; Android</strong> so students install a native app icon with no browser URL bar.
                     </p>
                   </div>
                 </div>

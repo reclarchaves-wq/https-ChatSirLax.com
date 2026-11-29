@@ -1,5 +1,11 @@
-import React, { useState } from 'react';
-import { Sparkles, X, ChevronUp, ChevronDown, UtensilsCrossed } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Sparkles, X, ChevronDown, UtensilsCrossed } from 'lucide-react';
+import { isNativeAdMobAvailable } from '../services/admobService';
+import {
+  getAdSenseConfig,
+  loadAdSenseScript,
+  pushAdSenseUnit,
+} from '../services/adsenseService';
 
 interface BottomBannerAdProps {
   onWatchAd: () => void;
@@ -8,30 +14,76 @@ interface BottomBannerAdProps {
 export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => {
   const [minimized, setMinimized] = useState(false);
   const [closed, setClosed] = useState(false);
+  const [adsenseConfig, setAdsenseConfig] = useState(() => getAdSenseConfig());
+  const [adsenseReady, setAdsenseReady] = useState(false);
+
+  const isNative = isNativeAdMobAvailable();
+
+  useEffect(() => {
+    const refresh = () => {
+      setAdsenseConfig(getAdSenseConfig());
+      setClosed(false);
+      setMinimized(false);
+    };
+    window.addEventListener('csl-ads-updated', refresh);
+    return () => window.removeEventListener('csl-ads-updated', refresh);
+  }, []);
+
+  useEffect(() => {
+    if (isNative || !adsenseConfig.enabled) {
+      setAdsenseReady(false);
+      return;
+    }
+
+    let cancelled = false;
+    loadAdSenseScript(adsenseConfig.clientId).then((loaded) => {
+      if (!cancelled && loaded) {
+        setAdsenseReady(true);
+        window.setTimeout(() => pushAdSenseUnit(), 50);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isNative, adsenseConfig.enabled, adsenseConfig.clientId, adsenseConfig.bannerSlotId]);
 
   if (closed) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-20 pointer-events-none flex justify-center px-2 pb-2">
-      <div className="pointer-events-auto bg-stone-900/95 backdrop-blur-md text-white border-t sm:border border-amber-400/50 rounded-2xl shadow-xl max-w-2xl w-full p-2.5 sm:px-4 flex items-center justify-between gap-3">
+    <div className="fixed bottom-0 left-0 right-0 z-20 pointer-events-none flex justify-center px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="pointer-events-auto bg-stone-900/95 backdrop-blur-md text-white border-t sm:border border-amber-400/50 rounded-2xl shadow-xl max-w-2xl w-full p-2 sm:px-4 flex items-center justify-between gap-2 sm:gap-3">
         {!minimized ? (
           <>
-            <div className="flex items-center gap-2.5 overflow-hidden">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
-              <div className="truncate">
-                <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-amber-300">
-                  <span>COMMUNITY SPONSOR AD UNIT</span>
-                  <span className="text-[9px] bg-stone-800 px-1.5 py-0.2 rounded font-mono text-stone-400">
-                    ca-app-pub-banner
-                  </span>
-                </div>
-                <p className="text-xs text-stone-200 truncate">
-                  100% of ad revenue provides hot chicken arroz caldo for hungry students.
-                </p>
+            {!isNative && adsenseConfig.enabled && adsenseReady ? (
+              <div className="flex-1 min-w-0 overflow-hidden rounded-xl bg-stone-800/80 min-h-[50px] flex items-center justify-center">
+                <ins
+                  className="adsbygoogle block w-full"
+                  style={{ display: 'block', minHeight: '50px' }}
+                  data-ad-client={adsenseConfig.clientId}
+                  data-ad-slot={adsenseConfig.bannerSlotId}
+                  data-ad-format="horizontal"
+                  data-full-width-responsive="true"
+                />
               </div>
-            </div>
+            ) : (
+              <div className="flex items-center gap-2.5 overflow-hidden">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+                <div className="truncate">
+                  <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-amber-300">
+                    <span>ADMOB + COMMUNITY SPONSOR UNIT</span>
+                    <span className="text-[9px] bg-emerald-900/90 text-emerald-200 px-1.5 py-0.2 rounded font-mono">
+                      ACTIVE
+                    </span>
+                  </div>
+                  <p className="text-xs text-stone-200 truncate">
+                    Helps keep Chat Sir Lax online &amp; supports Filipino student food and school supplies.
+                  </p>
+                </div>
+              </div>
+            )}
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 onClick={onWatchAd}
                 className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs px-2.5 py-1 rounded-xl transition cursor-pointer flex items-center gap-1 shadow-xs"

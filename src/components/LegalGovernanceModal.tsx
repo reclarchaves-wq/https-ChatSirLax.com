@@ -196,9 +196,10 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
                     ) or an authorized, segregated community feeding account under {OFFICIAL_OWNER.fullName}.
                   </li>
                   <li>
-                    <strong>Fixed Allocation Pledge:</strong> {OFFICIAL_OWNER.fundAllocation.freshFoodPercent}% for fresh
-                    hot meals, {OFFICIAL_OWNER.fundAllocation.collegePantryPercent}% for college youth emergency pantries,
-                    and {OFFICIAL_OWNER.fundAllocation.schoolSuppliesPercent}% for free school supplies &amp; DIY kits.
+                    <strong>Fixed Allocation Pledge:</strong> {OFFICIAL_OWNER.fundAllocation.studentFoodAndSuppliesPercent}% for student
+                    food funding, school supplies &amp; functionality, {OFFICIAL_OWNER.fundAllocation.creatorEffortPercent}% for
+                    creator effort &amp; app maintenance, and {OFFICIAL_OWNER.fundAllocation.geminiAiPercent}% for Gemini AI
+                    continuity.
                   </li>
                   <li>
                     <strong>Student Verification:</strong> Meal assistance requests are reviewed confidentially with local
@@ -249,6 +250,16 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
                     {OFFICIAL_OWNER.email}
                   </a>
                   .
+                </p>
+                <p>
+                  <strong>5. Third-Party Advertising &amp; Google AdSense Cookies:</strong> To keep Chat Sir Lax
+                  free and help fund Filipino student aid, web pages may display ads served by{' '}
+                  <strong>Google AdSense</strong> and Android builds may use <strong>Google AdMob</strong>. Third-party
+                  vendors, including Google, use cookies to serve ads based on a visitor&apos;s prior visits to this
+                  site or other websites. Google&apos;s use of advertising cookies enables it and its partners to serve
+                  relevant ads; visitors can opt out of personalized advertising anytime through{' '}
+                  <span className="font-semibold">Google Ads Settings (adssettings.google.com)</span> or{' '}
+                  <span className="font-semibold">aboutads.info</span>.
                 </p>
               </div>
             </div>

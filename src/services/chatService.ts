@@ -1,6 +1,7 @@
 import { ChatMessage, EducationCourseTrack, GradeLevel, LanguageMode, ModeType, StudentProfile } from '../types';
 
-const PRODUCTION_API_URL = 'https://https-chat-sir-lax-com.vercel.app';
+const CLOUD_RUN_API_URL = 'https://ais-pre-zny3pqynnj3ze7qcc35dln-843808826475.asia-east1.run.app';
+const VERCEL_API_URL = 'https://https-chat-sir-lax-com.vercel.app';
 
 function normalizeApiBaseUrl(raw?: string): string {
   if (!raw) return '';
@@ -20,7 +21,7 @@ export function getApiBaseUrl(): string {
       window.location.protocol === 'capacitor:' ||
       !!(window as any).Capacitor?.isNativePlatform?.();
     if (isCapacitor) {
-      return PRODUCTION_API_URL;
+      return CLOUD_RUN_API_URL || VERCEL_API_URL;
     }
   }
   return '';
@@ -33,17 +34,22 @@ export interface ServerHealthStatus {
   checkedAt: string;
 }
 
-export async function checkServerHealth(timeoutMs: number = 4000): Promise<ServerHealthStatus> {
+export async function checkServerHealth(
+  timeoutMs: number = 5000,
+  warm: boolean = false
+): Promise<ServerHealthStatus> {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
   try {
-    const res = await fetch(`${getApiBaseUrl()}/api/health`, {
+    const query = warm ? '?warm=1' : '';
+    const res = await fetch(`${getApiBaseUrl()}/api/health${query}`, {
       method: 'GET',
       cache: 'no-store',
       signal: controller?.signal,
     });
-    if (!res.ok) {
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
       return {
         online: false,
         geminiConfigured: false,
@@ -71,8 +77,30 @@ export async function checkServerHealth(timeoutMs: number = 4000): Promise<Serve
 }
 
 export async function checkServerOnline(timeoutMs: number = 4000): Promise<boolean> {
-  const health = await checkServerHealth(timeoutMs);
+  const health = await checkServerHealth(timeoutMs, false);
   return health.online;
+}
+
+async function postChatOnce(
+  endpoint: string,
+  payloadBody: string,
+  timeoutMs: number = 45000
+): Promise<{ ok: boolean; status: number; data: any }> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller?.signal,
+      body: payloadBody,
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
 }
 
 export async function sendChatMessage(
@@ -87,17 +115,8 @@ export async function sendChatMessage(
   const primaryBase = getApiBaseUrl();
   const endpoints = [`${primaryBase}/api/chat`];
 
-  // If a custom VITE_API_BASE_URL points to a broken route on web, also try same-origin /api/chat
   if (primaryBase !== '' && typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
     endpoints.push('/api/chat');
-  }
-  // If same-origin /api/chat returns 404 (e.g. static-only hosting), fall back to production backend
-  if (
-    typeof window !== 'undefined' &&
-    window.location.origin !== PRODUCTION_API_URL &&
-    !endpoints.includes(`${PRODUCTION_API_URL}/api/chat`)
-  ) {
-    endpoints.push(`${PRODUCTION_API_URL}/api/chat`);
   }
 
   const cleanStudentProfile = studentProfile
@@ -128,37 +147,42 @@ export async function sendChatMessage(
 
   for (let i = 0; i < endpoints.length; i++) {
     const endpoint = endpoints[i];
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 60000) : null;
 
     try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller?.signal,
-        body: payloadBody,
-      });
+      let attempt = await postChatOnce(endpoint, payloadBody, 45000);
 
-      const data = await res.json().catch(() => ({}));
+      // If server returned a transient cold-start/busy 502/503/504 without missing-key error,
+      // wake /api/health and automatically retry once before surfacing an error.
+      const errText = String(attempt.data?.error || '');
+      const isMissingKey = errText.includes('missing GEMINI_API_KEY');
+      if (
+        !attempt.ok &&
+        !isMissingKey &&
+        (attempt.status === 502 || attempt.status === 503 || attempt.status === 504)
+      ) {
+        await checkServerHealth(4000).catch(() => null);
+        await new Promise((r) => setTimeout(r, 400));
+        attempt = await postChatOnce(endpoint, payloadBody, 45000);
+      }
 
-      if (!res.ok) {
-        // If this endpoint returned 404 (route not mounted here) and another endpoint exists, try next
-        if (res.status === 404 && !data?.error && i < endpoints.length - 1) {
+      if (!attempt.ok) {
+        if (attempt.status === 404 && !attempt.data?.error && i < endpoints.length - 1) {
           lastError = new Error(`Chat API route not found at ${endpoint} (404).`);
           continue;
         }
         throw new Error(
-          data?.error || `Gemini server returned status ${res.status}. Please try again.`
+          attempt.data?.error ||
+            `Gemini server returned status ${attempt.status}. Please try again.`
         );
       }
 
-      if (!data?.reply) {
+      if (!attempt.data?.reply) {
         throw new Error('Gemini did not return an answer. Please try again.');
       }
 
       return {
-        text: data.reply,
-        source: data.source === 'chatgpt' ? 'chatgpt' : 'ai',
+        text: attempt.data.reply,
+        source: attempt.data.source === 'chatgpt' ? 'chatgpt' : 'ai',
       };
     } catch (err: any) {
       if (err?.name === 'AbortError') {
@@ -169,13 +193,10 @@ export async function sendChatMessage(
             'Unable to connect to Gemini AI right now. Please check your internet connection and tap Retry.'
         );
       }
-      // Only fall through to next endpoint on network error if there is another candidate
       if (i < endpoints.length - 1 && !err?.message?.includes('Gemini')) {
         continue;
       }
       throw lastError;
-    } finally {
-      if (timeoutId) clearTimeout(timeoutId);
     }
   }
 

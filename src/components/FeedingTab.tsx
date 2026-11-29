@@ -540,8 +540,18 @@ export const FeedingTab: React.FC<FeedingTabProps> = ({
                 </div>
               </div>
 
-              <div className="bg-amber-50 p-3 rounded-2xl border border-amber-200 text-xs text-amber-950 font-medium space-y-1">
-                <div>💡 Watch a sponsored video ad to feed students completely free, or record a community meal pledge.</div>
+              <div className="bg-amber-50 p-3 rounded-2xl border border-amber-200 text-xs text-amber-950 font-medium space-y-1.5">
+                <div>💡 Want to donate ₱1+ via GCash, Maya, QR Ph, Online Banking, Card, or School Supplies?</div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSponsorModal(false);
+                    window.dispatchEvent(new Event('csl-open-donation-box'));
+                  }}
+                  className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs transition cursor-pointer"
+                >
+                  Open All Donation Options (GCash / Maya / QR Ph / Card / ₱1+)
+                </button>
                 <div className="text-[11px] text-amber-800">
                   Stewarded by <strong>{OFFICIAL_OWNER.fullName}</strong> &bull; Verified outreach coordination:{' '}
                   <a href={`mailto:${OFFICIAL_OWNER.email}`} className="underline font-bold">
@@ -563,7 +573,7 @@ export const FeedingTab: React.FC<FeedingTabProps> = ({
                   onClick={handleExecuteSponsor}
                   className="flex-1 py-2 rounded-xl text-xs font-black bg-rose-600 text-white hover:bg-rose-700 transition cursor-pointer shadow-sm"
                 >
-                  Confirm {sponsorCustomCount} Meals
+                  Record {sponsorCustomCount}-Meal Pledge
                 </button>
               </div>
             </div>

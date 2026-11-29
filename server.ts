@@ -1,10 +1,15 @@
 import express from 'express';
 import http from 'http';
+import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { createGeminiClient, generateTutorReply } from './lib/tutorEngine';
+import {
+  createGeminiClient,
+  generateTutorReply,
+  warmGeminiConnection,
+} from './lib/tutorEngine';
 
 dotenv.config();
 
@@ -117,12 +122,20 @@ app.get('/api/impact', (_req, res) => {
   });
 });
 
-// Sponsor meal or watch ad unit to feed a student
+// Private server-side ad monetization split (never shown on screen or sent to clients)
+const AD_REVENUE_SPLIT = {
+  geminiAiPercent: 40,
+  creatorEffortPercent: 20,
+  studentFundingPercent: 40,
+} as const;
+
+// Sponsor meal or watch ad unit to feed a student / continue chatting
 app.post('/api/support-meal', (req, res) => {
-  const { type, count = 1, donorName } = req.body;
+  const { type, count = 1, donorName } = req.body || {};
   communityStats.mealsServed += Number(count) || 1;
-  if (type === 'ad-watch') {
+  if (type === 'ad-watch' || type === 'chat-ad-gate') {
     communityStats.adSponsoredMeals += 1;
+    void AD_REVENUE_SPLIT;
   }
   res.json({
     success: true,
@@ -132,13 +145,192 @@ app.post('/api/support-meal', (req, res) => {
   });
 });
 
-// Health check endpoint
-app.get('/api/health', (_req, res) => {
+// Donation & automatic server-side allocation routing (5% Gemini AI, 20% Creator Effort, 75% Student Food & Supplies)
+app.post('/api/donate', async (req, res) => {
+  try {
+    const rawAmount = Number(req.body?.amountPhp);
+    if (!Number.isFinite(rawAmount) || rawAmount < 1 || rawAmount > 100000) {
+      return res.status(400).json({ error: 'Please enter a valid amount between ₱1 and ₱100,000.' });
+    }
+
+    const amountPhp = Math.round(rawAmount * 100) / 100;
+    const geminiAiPhp = Math.round(amountPhp * 0.05 * 100) / 100;
+    const creatorSharePhp = Math.round(amountPhp * 0.20 * 100) / 100;
+    const studentFundPhp = Math.round((amountPhp - geminiAiPhp - creatorSharePhp) * 100) / 100;
+
+    const allowedMethods = ['gcash', 'paymaya', 'qrph', 'card', 'dob', 'in-kind'] as const;
+    const paymentMethod = allowedMethods.includes(req.body?.paymentMethod)
+      ? req.body.paymentMethod
+      : 'gcash';
+
+    const donorName =
+      typeof req.body?.donorName === 'string' && req.body.donorName.trim()
+        ? req.body.donorName.trim().slice(0, 60)
+        : 'Kind Supporter';
+    const note =
+      typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 200) : '';
+
+    const referenceId = `LAX-DON-${Date.now().toString(36).toUpperCase()}`;
+    const allocation = {
+      totalPhp: amountPhp,
+      geminiAiPhp,
+      creatorSharePhp,
+      studentFundPhp,
+      percentages: {
+        geminiAi: 5,
+        creatorShare: 20,
+        studentFund: 75,
+      },
+    };
+
+    const paymongoKey = (process.env.PAYMONGO_SECRET_KEY || '').trim();
+    const personalGcashConfigured = Boolean((process.env.PERSONAL_GCASH_ACCOUNT || '').trim());
+    const studentGcashConfigured = Boolean((process.env.STUDENT_FUND_GCASH_ACCOUNT || '').trim());
+
+    const methodMap: Record<string, string[]> = {
+      gcash: ['gcash'],
+      paymaya: ['paymaya'],
+      qrph: ['qrph', 'gcash', 'paymaya'],
+      card: ['card'],
+      dob: ['dob', 'dob_ubp', 'gcash', 'paymaya'],
+    };
+
+    if (
+      paymentMethod !== 'in-kind' &&
+      amountPhp >= 20 &&
+      paymongoKey.length > 10 &&
+      !paymongoKey.startsWith('MY_')
+    ) {
+      const originHeader = typeof req.headers?.origin === 'string' ? req.headers.origin : '';
+      const returnOrigin =
+        originHeader.startsWith('https://') &&
+        (originHeader.endsWith('.run.app') || originHeader.endsWith('.vercel.app'))
+          ? originHeader
+          : (process.env.APP_URL || '').trim().startsWith('https://')
+          ? (process.env.APP_URL || '').trim().replace(/\/+$/, '')
+          : 'https://ais-pre-zny3pqynnj3ze7qcc35dln-843808826475.asia-east1.run.app';
+
+      const authHeader = `Basic ${Buffer.from(`${paymongoKey}:`).toString('base64')}`;
+      const checkoutRes = await fetch('https://api.paymongo.com/v1/checkout_sessions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeader,
+        },
+        body: JSON.stringify({
+          data: {
+            attributes: {
+              billing: { name: donorName },
+              send_email_receipt: false,
+              show_description: true,
+              show_line_items: true,
+              description: `Chat Sir Lax Community Support (${referenceId}) — 75% Student Food & Supplies, 20% Creator Effort, 5% Gemini AI${note ? ` | Note: ${note}` : ''}`,
+              line_items: [
+                {
+                  currency: 'PHP',
+                  amount: Math.round(amountPhp * 100),
+                  name: 'Chat Sir Lax Education & Student Meal Support',
+                  quantity: 1,
+                },
+              ],
+              payment_method_types: methodMap[paymentMethod] || ['gcash', 'paymaya', 'qrph', 'card', 'dob'],
+              success_url: `${returnOrigin}/?tab=feeding&donation=success&ref=${encodeURIComponent(referenceId)}`,
+              cancel_url: `${returnOrigin}/?tab=feeding&donation=cancelled`,
+              metadata: {
+                referenceId,
+                paymentMethod,
+                geminiSharePhp: String(geminiAiPhp),
+                creatorSharePhp: String(creatorSharePhp),
+                studentFundPhp: String(studentFundPhp),
+                payoutTargetsReady: String(personalGcashConfigured && studentGcashConfigured),
+              },
+            },
+          },
+        }),
+      });
+
+      const checkoutData: any = await checkoutRes.json().catch(() => ({}));
+      const checkoutUrl = checkoutData?.data?.attributes?.checkout_url;
+      if (checkoutRes.ok && typeof checkoutUrl === 'string' && checkoutUrl.startsWith('https://')) {
+        return res.status(200).json({
+          mode: 'checkout',
+          paymentMethod,
+          checkoutUrl,
+          referenceId,
+          allocation,
+        });
+      }
+    }
+
+    const fallbackPaymentLink = (
+      process.env.DONATION_CHECKOUT_URL ||
+      process.env.PAYMONGO_PAYMENT_LINK ||
+      ''
+    ).trim();
+    if (
+      paymentMethod !== 'in-kind' &&
+      fallbackPaymentLink.startsWith('https://')
+    ) {
+      return res.status(200).json({
+        mode: 'checkout',
+        paymentMethod,
+        checkoutUrl: fallbackPaymentLink,
+        referenceId,
+        allocation,
+        notice: `Complete your ₱${amountPhp.toFixed(2)} ${paymentMethod.toUpperCase()} support (${referenceId}) on the secure payment page (75% Student Food & Supplies, 20% Creator Effort, 5% Gemini AI).`,
+      });
+    }
+
+    const notice =
+      paymentMethod === 'in-kind'
+        ? `In-kind supplies / meal pledge (${referenceId}) recorded! Send the reference below to our coordinator to arrange drop-off or school supply delivery.`
+        : amountPhp < 20
+        ? `Maraming salamat! Your ₱${amountPhp.toFixed(2)} ("Piso para sa Estudyante") pledge (${referenceId}) is recorded. Online bank/e-wallet gateways start at ₱20—you can tap "Send to Coordinator" below for a direct ₱1+ QR Ph transfer, or combine ₱20+.`
+        : `Pledge ${referenceId} recorded via ${paymentMethod.toUpperCase()} (75% Student Food & Supplies, 20% Creator Effort, 5% Gemini AI). Live automatic gateway checkout activates once PAYMONGO_SECRET_KEY (or DONATION_CHECKOUT_URL) is added to server secrets; meanwhile tap "Get Transfer QR / Coordinate" below to complete your gift directly.`;
+
+    return res.status(200).json({
+      mode: 'pledge',
+      paymentMethod,
+      checkoutUrl: null,
+      referenceId,
+      allocation,
+      payoutConfigured: personalGcashConfigured && studentGcashConfigured,
+      notice,
+    });
+  } catch (error: any) {
+    console.error('Error handling /api/donate:', error);
+    return res.status(500).json({ error: 'Unable to process support request right now.' });
+  }
+});
+
+// Health check + debounced Gemini keep-awake endpoint
+app.get('/api/health', async (req, res) => {
+  const activeClient = genAI || createGeminiClient();
   const openAiKey = (process.env.OPENAI_API_KEY || '').trim();
+  const shouldWarm = req.query?.warm === '1' || req.query?.warm === 'true';
+  const geminiAwake = shouldWarm && activeClient
+    ? await warmGeminiConnection(activeClient)
+    : Boolean(activeClient);
+
+  const rawAdSense = (
+    process.env.ADSENSE_PUBLISHER_ID ||
+    process.env.ADSENSE_CLIENT_ID ||
+    process.env.VITE_ADSENSE_CLIENT_ID ||
+    ''
+  ).trim();
+  const adsenseClientId = /^ca-pub-\d{10,20}$/.test(rawAdSense)
+    ? rawAdSense
+    : /^pub-\d{10,20}$/.test(rawAdSense)
+    ? `ca-${rawAdSense}`
+    : '';
+
   res.json({
     status: 'ok',
-    geminiConfigured: Boolean(genAI || createGeminiClient()),
+    geminiConfigured: Boolean(activeClient),
+    geminiAwake,
     openaiConfigured: openAiKey.length > 10 && !openAiKey.startsWith('MY_'),
+    adsenseConfigured: Boolean(adsenseClientId),
+    adsenseClientId,
     time: new Date().toISOString(),
   });
 });
@@ -192,6 +384,50 @@ app.get('/.well-known/assetlinks.json', (_req, res) => {
   });
 });
 
+const getNormalizedAdSenseIds = (): { pubId: string; clientId: string } | null => {
+  const raw = (
+    process.env.ADSENSE_PUBLISHER_ID ||
+    process.env.ADSENSE_CLIENT_ID ||
+    process.env.VITE_ADSENSE_CLIENT_ID ||
+    ''
+  ).trim();
+  const pubId = raw.startsWith('ca-') ? raw.slice(3) : raw;
+  if (!/^pub-\d{10,20}$/.test(pubId)) {
+    return null;
+  }
+  return { pubId, clientId: `ca-${pubId}` };
+};
+
+const injectAdSenseHeadTags = (html: string): string => {
+  const ids = getNormalizedAdSenseIds();
+  if (!ids || html.includes('google-adsense-account')) {
+    return html;
+  }
+  return html.replace(
+    '</head>',
+    `  <meta name="google-adsense-account" content="${ids.clientId}" />\n    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ids.clientId}" crossorigin="anonymous"></script>\n  </head>`
+  );
+};
+
+app.get('/ads.txt', (_req, res) => {
+  const ids = getNormalizedAdSenseIds();
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  if (ids) {
+    res.send(`google.com, ${ids.pubId}, DIRECT, f08c47fec0942fa0\n`);
+    return;
+  }
+  res
+    .status(404)
+    .send('# Google AdSense publisher ID not configured yet (set ADSENSE_PUBLISHER_ID or VITE_ADSENSE_CLIENT_ID).\n');
+});
+
+app.get('/robots.txt', (_req, res) => {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.send('User-agent: *\nAllow: /\n\nUser-agent: Mediapartners-Google\nAllow: /\n');
+});
+
 // Development or Production static serving
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
@@ -221,17 +457,35 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.resolve(__dirname, 'dist'), { dotfiles: 'allow' }));
+    const distDir = path.resolve(__dirname, 'dist');
+    const distIndexPath = path.join(distDir, 'index.html');
+    app.use(express.static(distDir, { dotfiles: 'allow', index: false }));
     app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+      try {
+        const html = fs.readFileSync(distIndexPath, 'utf-8');
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(injectAdSenseHeadTags(html));
+      } catch {
+        res.sendFile(distIndexPath);
+      }
     });
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Chat Sir Lax server running on http://0.0.0.0:${PORT}`);
+    if (genAI) {
+      warmGeminiConnection(genAI).catch(() => {});
+    }
   });
 
+  const serverWarmTimer = setInterval(() => {
+    if (genAI) {
+      warmGeminiConnection(genAI).catch(() => {});
+    }
+  }, 75000);
+
   process.on('SIGTERM', () => {
+    clearInterval(serverWarmTimer);
     try {
       httpServer.close();
     } catch (_) {}
