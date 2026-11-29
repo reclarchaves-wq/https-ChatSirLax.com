@@ -66,7 +66,7 @@ export const Navigation: React.FC<NavigationProps> = ({
       id: 'dashboard' as TabKey,
       label: 'Community Impact',
       icon: BarChart3,
-      badge: 'Dashboard',
+      badge: 'Live Monitor',
       badgeColor: 'bg-indigo-500 text-white',
     },
     {

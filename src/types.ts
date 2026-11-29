@@ -95,6 +95,15 @@ export interface CommunityStats {
   adSponsoredMeals: number;
 }
 
+export interface ImpactTrendPoint {
+  date: string;
+  label: string;
+  mealsServed: number;
+  homeworkSolved: number;
+  cumulativeMeals?: number;
+  cumulativeHomework?: number;
+}
+
 export interface UserActivityStats {
   homeworksSolved: number;
   mealsSponsored: number;

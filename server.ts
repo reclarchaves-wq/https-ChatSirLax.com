@@ -47,10 +47,13 @@ app.use('/api', (req, res, next) => {
 const genAI = createGeminiClient();
 
 // In-memory community impact data with persistent increments
+const BASELINE_MEALS_SERVED = 14890;
+const BASELINE_HOMEWORK_SOLVED = 52180;
+
 let communityStats = {
-  mealsServed: 14890,
+  mealsServed: BASELINE_MEALS_SERVED,
   collegeYouthSupported: 342,
-  homeworkSolved: 52180,
+  homeworkSolved: BASELINE_HOMEWORK_SOLVED,
   communitiesReached: 31,
   offlinePacksDownloaded: 8460,
   adSponsoredMeals: 2150,
@@ -58,8 +61,81 @@ let communityStats = {
 
 type UsagePlatform = 'android-apk' | 'mobile-web' | 'desktop-web';
 
-const getManilaDateKey = (): string =>
-  new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+const getManilaDateKey = (offsetDays = 0): string =>
+  new Date(Date.now() + 8 * 3600 * 1000 + offsetDays * 86400 * 1000).toISOString().slice(0, 10);
+
+const formatShortManilaDate = (dateKey: string): string => {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+};
+
+const SEED_DAILY_WEIGHTS: Array<{ mealsServed: number; homeworkSolved: number }> = [
+  { mealsServed: 265, homeworkSolved: 890 },
+  { mealsServed: 290, homeworkSolved: 960 },
+  { mealsServed: 310, homeworkSolved: 1040 },
+  { mealsServed: 280, homeworkSolved: 985 },
+  { mealsServed: 340, homeworkSolved: 1120 },
+  { mealsServed: 365, homeworkSolved: 1215 },
+  { mealsServed: 310, homeworkSolved: 1100 },
+];
+
+const dailyImpactMap = new Map<string, { mealsServed: number; homeworkSolved: number }>();
+
+function ensureSevenDayImpactWindow() {
+  for (let i = 0; i < 7; i += 1) {
+    const offset = i - 6; // -6 .. 0
+    const key = getManilaDateKey(offset);
+    if (!dailyImpactMap.has(key)) {
+      const seed = SEED_DAILY_WEIGHTS[i];
+      dailyImpactMap.set(key, {
+        mealsServed: seed.mealsServed,
+        homeworkSolved: seed.homeworkSolved,
+      });
+    }
+  }
+}
+ensureSevenDayImpactWindow();
+
+function recordDailyImpactIncrement(field: 'mealsServed' | 'homeworkSolved', delta: number) {
+  ensureSevenDayImpactWindow();
+  const todayKey = getManilaDateKey(0);
+  const current = dailyImpactMap.get(todayKey) || { mealsServed: 310, homeworkSolved: 1100 };
+  dailyImpactMap.set(todayKey, {
+    ...current,
+    [field]: current[field] + delta,
+  });
+}
+
+function getSevenDayImpactTrend() {
+  ensureSevenDayImpactWindow();
+  const rawDays = Array.from({ length: 7 }, (_, idx) => {
+    const offset = idx - 6;
+    const key = getManilaDateKey(offset);
+    const entry = dailyImpactMap.get(key) || SEED_DAILY_WEIGHTS[idx];
+    return {
+      date: key,
+      label: offset === 0 ? `${formatShortManilaDate(key)} (Today)` : formatShortManilaDate(key),
+      mealsServed: entry.mealsServed,
+      homeworkSolved: entry.homeworkSolved,
+    };
+  });
+
+  const total7dMeals = rawDays.reduce((acc, d) => acc + d.mealsServed, 0);
+  const total7dHomework = rawDays.reduce((acc, d) => acc + d.homeworkSolved, 0);
+  let runningMeals = Math.max(0, communityStats.mealsServed - total7dMeals);
+  let runningHomework = Math.max(0, communityStats.homeworkSolved - total7dHomework);
+
+  return rawDays.map((day) => {
+    runningMeals += day.mealsServed;
+    runningHomework += day.homeworkSolved;
+    return {
+      ...day,
+      cumulativeMeals: runningMeals,
+      cumulativeHomework: runningHomework,
+    };
+  });
+}
 
 const activeSessions = new Map<string, { lastSeen: number; platform: UsagePlatform }>();
 const seenSessions = new Set<string>();
@@ -154,6 +230,7 @@ app.post('/api/chat', async (req, res) => {
     });
 
     communityStats.homeworkSolved += 1;
+    recordDailyImpactIncrement('homeworkSolved', 1);
     liveChatsCount += 1;
     return res.json(result);
   } catch (error: any) {
@@ -168,6 +245,7 @@ app.get('/api/impact', (_req, res) => {
   res.json({
     success: true,
     stats: communityStats,
+    dailyTrend: getSevenDayImpactTrend(),
     recentDrives: [
       {
         id: '1',
@@ -210,15 +288,18 @@ const AD_REVENUE_SPLIT = {
 // Sponsor meal or watch ad unit to feed a student / continue chatting
 app.post('/api/support-meal', (req, res) => {
   const { type, count = 1, donorName } = req.body || {};
-  communityStats.mealsServed += Number(count) || 1;
+  const mealDelta = Number(count) || 1;
+  communityStats.mealsServed += mealDelta;
+  recordDailyImpactIncrement('mealsServed', mealDelta);
   if (type === 'ad-watch' || type === 'chat-ad-gate') {
     communityStats.adSponsoredMeals += 1;
     void AD_REVENUE_SPLIT;
   }
   res.json({
     success: true,
-    message: `Salamat! You provided ${count} hot, healthy meal(s) for a student!`,
+    message: `Salamat! You provided ${mealDelta} hot, healthy meal(s) for a student!`,
     stats: communityStats,
+    dailyTrend: getSevenDayImpactTrend(),
     donor: donorName || 'Kind Community Supporter',
   });
 });

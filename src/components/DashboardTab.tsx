@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { CommunityStats } from '../types';
 import { STUDENT_GRATITUDE_STORIES } from '../data/mockData';
 import { fetchLiveUsage, LiveUsageSummary, pingLiveUsage } from '../services/usageService';
+import { CommunityImpactChart } from './CommunityImpactChart';
 import {
   BarChart3,
   TrendingUp,
@@ -167,6 +168,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <div className="text-xs text-stone-500 font-semibold mt-0.5">Barangay Learning Hubs</div>
         </div>
       </div>
+
+      {/* Dynamic 7-Day Community Impact Trend Chart (Meals Served & Homeworks Solved) */}
+      <CommunityImpactChart stats={stats} />
 
       {/* Live App Users Monitor (All Active Learners & Visitors) */}
       <div className="bg-white rounded-3xl border border-indigo-200 p-5 sm:p-6 shadow-xs space-y-4">
