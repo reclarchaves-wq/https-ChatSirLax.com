@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { Header } from './components/Header';
 import { Navigation, TabKey } from './components/Navigation';
@@ -166,6 +166,7 @@ export default function App() {
     const raw = Number(localStorage.getItem('csl_chats_since_ad'));
     return Number.isFinite(raw) && raw >= 0 ? raw : 0;
   });
+  const chatsSinceAdRef = useRef<number>(chatsSinceAd);
   const [chatAdLocked, setChatAdLocked] = useState<boolean>(() => {
     return localStorage.getItem('csl_chat_ad_locked') === 'true';
   });
@@ -442,6 +443,7 @@ export default function App() {
     });
 
     // Unlock the next 2 Sir Lax chat conversations after completing the ad
+    chatsSinceAdRef.current = 0;
     setChatsSinceAd(0);
     setChatAdLocked(false);
     localStorage.setItem('csl_chats_since_ad', '0');
@@ -481,18 +483,17 @@ export default function App() {
   };
 
   const handleChatTurnCompleted = () => {
-    setChatsSinceAd((prev) => {
-      const next = prev + 1;
-      localStorage.setItem('csl_chats_since_ad', String(next));
-      if (next >= 2) {
-        setChatAdLocked(true);
-        localStorage.setItem('csl_chat_ad_locked', 'true');
-        window.setTimeout(() => {
-          triggerContinueChatAd();
-        }, 1100);
-      }
-      return next;
-    });
+    const next = chatsSinceAdRef.current + 1;
+    chatsSinceAdRef.current = next;
+    setChatsSinceAd(next);
+    localStorage.setItem('csl_chats_since_ad', String(next));
+    if (next >= 2) {
+      setChatAdLocked(true);
+      localStorage.setItem('csl_chat_ad_locked', 'true');
+      window.setTimeout(() => {
+        triggerContinueChatAd();
+      }, 900);
+    }
   };
 
   const handleSolveHomework = () => {

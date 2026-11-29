@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles, X, ChevronDown, UtensilsCrossed } from 'lucide-react';
 import { isNativeAdMobAvailable } from '../services/admobService';
 import {
@@ -16,12 +16,15 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
   const [closed, setClosed] = useState(false);
   const [adsenseConfig, setAdsenseConfig] = useState(() => getAdSenseConfig());
   const [adsenseReady, setAdsenseReady] = useState(false);
+  const [adsenseUnfilled, setAdsenseUnfilled] = useState(false);
+  const insRef = useRef<HTMLModElement | null>(null);
 
   const isNative = isNativeAdMobAvailable();
 
   useEffect(() => {
     const refresh = () => {
       setAdsenseConfig(getAdSenseConfig());
+      setAdsenseUnfilled(false);
       setClosed(false);
       setMinimized(false);
     };
@@ -32,21 +35,55 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
   useEffect(() => {
     if (isNative || !adsenseConfig.enabled) {
       setAdsenseReady(false);
+      setAdsenseUnfilled(false);
       return;
     }
 
     let cancelled = false;
+    setAdsenseUnfilled(false);
     loadAdSenseScript(adsenseConfig.clientId).then((loaded) => {
-      if (!cancelled && loaded) {
-        setAdsenseReady(true);
-        window.setTimeout(() => pushAdSenseUnit(), 50);
+      if (cancelled) return;
+      if (!loaded) {
+        setAdsenseReady(false);
+        setAdsenseUnfilled(true);
+        return;
       }
+      setAdsenseReady(true);
+      window.setTimeout(() => pushAdSenseUnit(), 50);
     });
 
     return () => {
       cancelled = true;
     };
   }, [isNative, adsenseConfig.enabled, adsenseConfig.clientId, adsenseConfig.bannerSlotId]);
+
+  useEffect(() => {
+    const el = insRef.current;
+    if (!adsenseReady || !el) return;
+
+    const checkStatus = () => {
+      const status = el.getAttribute('data-ad-status');
+      if (status === 'unfilled') {
+        setAdsenseUnfilled(true);
+      } else if (status === 'filled') {
+        setAdsenseUnfilled(false);
+      }
+    };
+
+    const observer = new MutationObserver(checkStatus);
+    observer.observe(el, { attributes: true, attributeFilter: ['data-ad-status'] });
+    const fallbackTimer = window.setTimeout(() => {
+      const status = el.getAttribute('data-ad-status');
+      if (!status || status === 'unfilled') {
+        setAdsenseUnfilled(true);
+      }
+    }, 3000);
+
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(fallbackTimer);
+    };
+  }, [adsenseReady, adsenseConfig.clientId, adsenseConfig.bannerSlotId]);
 
   if (closed) return null;
 
@@ -55,9 +92,10 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
       <div className="pointer-events-auto bg-stone-900/95 backdrop-blur-md text-white border-t sm:border border-amber-400/50 rounded-2xl shadow-xl max-w-2xl w-full p-2 sm:px-4 flex items-center justify-between gap-2 sm:gap-3">
         {!minimized ? (
           <>
-            {!isNative && adsenseConfig.enabled && adsenseReady ? (
+            {!isNative && adsenseConfig.enabled && adsenseReady && !adsenseUnfilled ? (
               <div className="flex-1 min-w-0 overflow-hidden rounded-xl bg-stone-800/80 min-h-[50px] flex items-center justify-center">
                 <ins
+                  ref={insRef}
                   className="adsbygoogle block w-full"
                   style={{ display: 'block', minHeight: '50px' }}
                   data-ad-client={adsenseConfig.clientId}
