@@ -25,6 +25,7 @@ interface DashboardTabProps {
   onOpenFeedModal: () => void;
   onWatchAdToFeed: () => void;
   onNavigateToAchievements?: () => void;
+  playStoreCleanMode?: boolean;
 }
 
 export const DashboardTab: React.FC<DashboardTabProps> = ({
@@ -32,6 +33,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   onOpenFeedModal,
   onWatchAdToFeed,
   onNavigateToAchievements,
+  playStoreCleanMode = false,
 }) => {
   const goalMeals = 20000;
   const progressPercent = Math.min(100, Math.round((stats.mealsServed / goalMeals) * 100));
@@ -84,13 +86,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               <Sparkles size={16} />
               <span>Watch Ad to Feed (+1)</span>
             </button>
-            <button
-              onClick={onOpenFeedModal}
-              className="bg-white/20 hover:bg-white/30 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-white/40 transition cursor-pointer flex items-center justify-center gap-2"
-            >
-              <Heart size={16} />
-              <span>Sponsor Meals</span>
-            </button>
+            {!playStoreCleanMode && (
+              <button
+                onClick={onOpenFeedModal}
+                className="bg-white/20 hover:bg-white/30 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-white/40 transition cursor-pointer flex items-center justify-center gap-2"
+              >
+                <Heart size={16} />
+                <span>Sponsor Meals</span>
+              </button>
+            )}
           </div>
         </div>
 

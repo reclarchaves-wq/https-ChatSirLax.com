@@ -1,6 +1,9 @@
 export const OFFICIAL_OWNER = {
   fullName: 'Reclar D. Chaves',
-  role: 'Founder, Rightful Owner & Community Outreach Steward',
+  role: 'Founder, Volunteer Educator & Community Social Service Steward',
+  initiativeType: 'Non-Commercial Community Social Service & Educational Outreach Initiative',
+  socialMission:
+    'Chat Sir Lax is a grassroots, non-commercial community social service and educational outreach program dedicated to helping underprivileged K–12 pupils and working college students succeed for free.',
   email: 'reclarchaves@gmail.com',
   country: 'Philippines',
   appName: 'Chat Sir Lax - Simple AI Tutor & Community Hope',
@@ -15,8 +18,8 @@ export const OFFICIAL_OWNER = {
   },
   policies: {
     conflictOfInterest:
-      'All sponsorships, AdMob/sponsor ad units, and community donations designated for Chat Sir Lax are routed securely under Reclar D. Chaves to sustain student food, school supplies, creator maintenance, and free Gemini AI access.',
+      'Chat Sir Lax operates strictly as a non-commercial community social service initiative under Reclar D. Chaves—never charging tuition, selling student accounts, or restricting core learning behind paywalls.',
     verificationNotice:
-      'Live GCash payment and ad payout routing details stay private on the server. When PAYMONGO_SECRET_KEY and payout accounts are configured in server secrets, donations route automatically without exposing account or split details on screen.',
+      'Coordinated directly under founder Reclar D. Chaves as a community social service outreach. In Play Store Clean Mode, in-app cash donation checkouts stay hidden to comply with app store guidelines.',
   },
 } as const;

@@ -35,6 +35,7 @@ interface HeaderProps {
   fontSize: 'normal' | 'large' | 'huge';
   setFontSize: (size: 'normal' | 'large' | 'huge') => void;
   mealsCount: number;
+  playStoreCleanMode?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -55,6 +56,7 @@ export const Header: React.FC<HeaderProps> = ({
   fontSize,
   setFontSize,
   mealsCount,
+  playStoreCleanMode = false,
 }) => {
   const { isInstallable, isInstalled } = usePWAInstall();
   const [shareFeedback, setShareFeedback] = useState<'idle' | 'shared' | 'copied'>('idle');
@@ -105,7 +107,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="bg-amber-800/80 px-2.5 sm:px-3 py-1 text-xs flex flex-wrap items-center justify-between text-amber-100 gap-1.5 border-b border-amber-700/50 [@media(max-height:480px)]:hidden">
         <div className="flex items-center gap-2 font-medium">
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-amber-950 uppercase tracking-wide">
-            APK Mission
+            {playStoreCleanMode ? 'Social Service' : 'APK Mission'}
           </span>
           <span className="truncate">
             &ldquo;EDUCATION IS THE KEY FOR CHANGE!&rdquo; 🇵🇭 Free for all pupils &amp; college youth
@@ -139,7 +141,7 @@ export const Header: React.FC<HeaderProps> = ({
               : 'Online • AI Ready'}
           </span>
 
-          {!isInstalled && (
+          {!isInstalled && !playStoreCleanMode && (
             <button
               onClick={onOpenInstallModal}
               className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded transition cursor-pointer font-semibold ${
@@ -158,7 +160,10 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-7xl mx-auto px-2.5 sm:px-4 py-2 sm:py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
         {/* Brand identity */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <div className="relative group cursor-pointer shrink-0" onClick={onOpenInstallModal}>
+          <div
+            className={`relative group shrink-0 ${playStoreCleanMode ? '' : 'cursor-pointer'}`}
+            onClick={playStoreCleanMode ? undefined : onOpenInstallModal}
+          >
             <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-white shadow-md bg-white p-0.5 transform transition group-hover:scale-105">
               <img
                 src={SIR_LAX_AVATAR}
@@ -291,17 +296,19 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          {/* Quick Sponsor Meal button */}
-          <button
-            onClick={onOpenFeedModal}
-            className="flex items-center gap-1.5 bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl shadow-md transition transform hover:scale-105 cursor-pointer border border-rose-300"
-          >
-            <HeartHandshake size={15} className="text-yellow-200 animate-pulse" />
-            <span className="hidden sm:inline">Feed Students</span>
-            <span className="bg-black/25 px-1.5 py-0.5 rounded-full text-[11px]">
-              {mealsCount.toLocaleString()}
-            </span>
-          </button>
+          {/* Quick Sponsor Meal button (hidden in Play Store Clean Mode) */}
+          {!playStoreCleanMode && (
+            <button
+              onClick={onOpenFeedModal}
+              className="flex items-center gap-1.5 bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl shadow-md transition transform hover:scale-105 cursor-pointer border border-rose-300"
+            >
+              <HeartHandshake size={15} className="text-yellow-200 animate-pulse" />
+              <span className="hidden sm:inline">Feed Students</span>
+              <span className="bg-black/25 px-1.5 py-0.5 rounded-full text-[11px]">
+                {mealsCount.toLocaleString()}
+              </span>
+            </button>
+          )}
 
           {/* Share App button (Web Share API + clipboard fallback) */}
           <button

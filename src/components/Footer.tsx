@@ -8,12 +8,14 @@ interface FooterProps {
   onOpenInstallModal: () => void;
   onOpenFeedModal: () => void;
   onOpenGovernance: (tab: GovernanceDocTab) => void;
+  playStoreCleanMode?: boolean;
 }
 
 export const Footer: React.FC<FooterProps> = ({
   onOpenInstallModal,
   onOpenFeedModal,
   onOpenGovernance,
+  playStoreCleanMode = false,
 }) => {
   return (
     <footer className="bg-stone-900 text-stone-300 border-t-4 border-amber-500 pt-10 pb-20 px-4 mt-12">
@@ -41,18 +43,29 @@ export const Footer: React.FC<FooterProps> = ({
           </p>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              onClick={onOpenInstallModal}
-              className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs px-3.5 py-2 rounded-xl transition cursor-pointer shadow-sm"
-            >
-              <Download size={14} /> Download APK (Free)
-            </button>
-            <button
-              onClick={onOpenFeedModal}
-              className="inline-flex items-center gap-1.5 bg-stone-800 hover:bg-stone-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition cursor-pointer border border-stone-700"
-            >
-              <Heart size={14} className="text-rose-400" /> Sponsor Meals
-            </button>
+            {playStoreCleanMode ? (
+              <button
+                onClick={() => onOpenGovernance('owner')}
+                className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-3.5 py-2 rounded-xl transition cursor-pointer shadow-sm"
+              >
+                <ShieldCheck size={14} /> Non-Commercial Social Service Charter
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={onOpenInstallModal}
+                  className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs px-3.5 py-2 rounded-xl transition cursor-pointer shadow-sm"
+                >
+                  <Download size={14} /> Download APK (Free)
+                </button>
+                <button
+                  onClick={onOpenFeedModal}
+                  className="inline-flex items-center gap-1.5 bg-stone-800 hover:bg-stone-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition cursor-pointer border border-stone-700"
+                >
+                  <Heart size={14} className="text-rose-400" /> Sponsor Meals
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -126,7 +139,7 @@ export const Footer: React.FC<FooterProps> = ({
           <strong className="text-stone-300">{OFFICIAL_OWNER.fullName}</strong> ({OFFICIAL_OWNER.country}).
         </p>
         <p className="flex items-center gap-1 text-amber-400 font-semibold">
-          <ShieldCheck size={14} /> 100% Free Core Educational Service
+          <ShieldCheck size={14} /> Non-Commercial Community Social Service &amp; Free Education
         </p>
       </div>
     </footer>

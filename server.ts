@@ -632,16 +632,18 @@ async function startServer() {
 
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Chat Sir Lax server running on http://0.0.0.0:${PORT}`);
-    if (genAI) {
-      warmGeminiConnection(genAI).catch(() => {});
+    const client = genAI || createGeminiClient();
+    if (client) {
+      warmGeminiConnection(client).catch(() => {});
     }
   });
 
   const serverWarmTimer = setInterval(() => {
-    if (genAI) {
-      warmGeminiConnection(genAI).catch(() => {});
+    const client = genAI || createGeminiClient();
+    if (client) {
+      warmGeminiConnection(client).catch(() => {});
     }
-  }, 75000);
+  }, 45000);
 
   process.on('SIGTERM', () => {
     clearInterval(serverWarmTimer);

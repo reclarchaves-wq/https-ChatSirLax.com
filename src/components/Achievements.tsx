@@ -36,6 +36,7 @@ interface AchievementsProps {
   onSimulateNextDay: () => void;
   onSponsorMealQuick: (count: number) => void;
   onWatchAdQuick: () => void;
+  playStoreCleanMode?: boolean;
 }
 
 export const Achievements: React.FC<AchievementsProps> = ({
@@ -47,6 +48,7 @@ export const Achievements: React.FC<AchievementsProps> = ({
   onSimulateNextDay,
   onSponsorMealQuick,
   onWatchAdQuick,
+  playStoreCleanMode = false,
 }) => {
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   const [selectedBadgeForDetail, setSelectedBadgeForDetail] = useState<AchievementBadge | null>(null);
@@ -656,13 +658,15 @@ export const Achievements: React.FC<AchievementsProps> = ({
                   <Sparkles size={12} />
                   <span>Watch Ad (+1)</span>
                 </button>
-                <button
-                  onClick={() => onSponsorMealQuick(10)}
-                  className="text-xs font-bold text-stone-600 hover:text-stone-800 bg-stone-100 px-2 py-1.5 rounded-xl transition cursor-pointer"
-                  title="Sponsor 10 meals"
-                >
-                  +10 Meals
-                </button>
+                {!playStoreCleanMode && (
+                  <button
+                    onClick={() => onSponsorMealQuick(10)}
+                    className="text-xs font-bold text-stone-600 hover:text-stone-800 bg-stone-100 px-2 py-1.5 rounded-xl transition cursor-pointer"
+                    title="Sponsor 10 meals"
+                  >
+                    +10 Meals
+                  </button>
+                )}
               </div>
 
               {userStats.mealsSponsored >= 100 ? (

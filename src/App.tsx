@@ -40,6 +40,11 @@ import { checkServerHealth, getApiBaseUrl } from './services/chatService';
 import { showNativeBannerAd, showNativeRewardedAd } from './services/admobService';
 import { syncAdSenseAccount } from './services/adsenseService';
 import { pingLiveUsage } from './services/usageService';
+import {
+  getPlayStoreCleanMode,
+  setPlayStoreCleanMode as persistPlayStoreCleanMode,
+  STORE_MODE_EVENT,
+} from './services/storeComplianceService';
 import { SpeechService } from './services/speechService';
 import {
   createInitialStreakState,
@@ -76,6 +81,15 @@ export default function App() {
   const [geminiReady, setGeminiReady] = useState<boolean>(true);
   const [language, setLanguage] = useState<LanguageMode>('simple-english');
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'huge'>('normal');
+  const [playStoreCleanMode, setPlayStoreCleanModeState] = useState<boolean>(() =>
+    getPlayStoreCleanMode()
+  );
+
+  useEffect(() => {
+    const syncCleanMode = () => setPlayStoreCleanModeState(getPlayStoreCleanMode());
+    window.addEventListener(STORE_MODE_EVENT, syncCleanMode);
+    return () => window.removeEventListener(STORE_MODE_EVENT, syncCleanMode);
+  }, []);
 
   // Firebase Student Auth & Memory state
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -200,13 +214,13 @@ export default function App() {
       return;
     }
     setIsOffline(false);
-    const health = await checkServerHealth(5000, activeTab === 'chat');
+    const health = await checkServerHealth(10000, true);
     if (health.online) {
       setIsOffline(false);
-      setGeminiReady(health.geminiConfigured || health.openaiConfigured);
+      setGeminiReady(health.geminiAwake || health.geminiConfigured || health.openaiConfigured);
       pingLiveUsage().catch(() => {});
     }
-  }, [activeTab]);
+  }, []);
 
   // Activate AdMob native banner (APK) and AdSense web verification/Auto Ads (browser)
   useEffect(() => {
@@ -277,7 +291,7 @@ export default function App() {
       if (document.visibilityState === 'visible') {
         syncOnlineStatus();
       }
-    }, 18000);
+    }, 40000);
 
     const handleDayAndConnectivitySync = () => {
       if (document.visibilityState === 'visible') {
@@ -620,6 +634,7 @@ export default function App() {
         currentStreak={streakState.currentStreak}
         solvedToday={streakState.todaySolvedCount > 0}
         mealsCount={stats.mealsServed}
+        playStoreCleanMode={playStoreCleanMode}
       />
 
       {/* Navigation Bar */}
@@ -699,6 +714,7 @@ export default function App() {
             onSimulateNextDay={handleSimulateNextDay}
             onSponsorMealQuick={(count) => handleSponsorMeal(count)}
             onWatchAdQuick={handleWatchOrRewardedAd}
+            playStoreCleanMode={playStoreCleanMode}
           />
         )}
 
@@ -717,6 +733,7 @@ export default function App() {
             onSponsorMeal={handleSponsorMeal}
             onWatchAdToFeed={handleWatchOrRewardedAd}
             onOpenGovernance={handleOpenGovernance}
+            playStoreCleanMode={playStoreCleanMode}
           />
         )}
 
@@ -728,6 +745,7 @@ export default function App() {
             onOpenFeedModal={() => setActiveTab('feeding')}
             onWatchAdToFeed={handleWatchOrRewardedAd}
             onNavigateToAchievements={() => setActiveTab('achievements')}
+            playStoreCleanMode={playStoreCleanMode}
           />
         )}
 
@@ -737,15 +755,22 @@ export default function App() {
             onWatchAdToFeed={handleWatchOrRewardedAd}
             onTestContinueChatAd={triggerContinueChatAd}
             onOpenGovernance={handleOpenGovernance}
+            playStoreCleanMode={playStoreCleanMode}
+            onTogglePlayStoreCleanMode={(next) => {
+              const effective = persistPlayStoreCleanMode(next);
+              setPlayStoreCleanModeState(effective);
+            }}
           />
         )}
       </main>
 
-      {/* Floating Animated Community Donation Box */}
-      <DancingDonationBox
-        onDonationRecorded={(meals) => handleSponsorMeal(meals, 'Community Donation Box')}
-        onWatchAd={handleWatchOrRewardedAd}
-      />
+      {/* Floating Animated Community Donation Box (hidden in Play Store Clean Mode) */}
+      {!playStoreCleanMode && (
+        <DancingDonationBox
+          onDonationRecorded={(meals) => handleSponsorMeal(meals, 'Community Donation Box')}
+          onWatchAd={handleWatchOrRewardedAd}
+        />
+      )}
 
       {/* Non-intrusive Bottom Banner Ad & AdMob Unit */}
       <BottomBannerAd onWatchAd={handleWatchOrRewardedAd} />
@@ -755,6 +780,7 @@ export default function App() {
         onOpenInstallModal={() => setIsInstallModalOpen(true)}
         onOpenFeedModal={() => setActiveTab('feeding')}
         onOpenGovernance={handleOpenGovernance}
+        playStoreCleanMode={playStoreCleanMode}
       />
 
       {/* Modals */}
@@ -775,6 +801,7 @@ export default function App() {
       <LegalGovernanceModal
         isOpen={isGovernanceModalOpen}
         initialTab={governanceTab}
+        playStoreCleanMode={playStoreCleanMode}
         onClose={() => setIsGovernanceModalOpen(false)}
       />
     </div>

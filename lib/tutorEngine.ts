@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 
 export const COURSE_TRACK_LABELS: Record<string, string> = {
   'all-subjects': 'All Educational Subjects (Elementary, Junior High, Senior High & All College Courses)',
@@ -217,14 +217,20 @@ async function callModelWithTimeout(
   model: string,
   contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }>,
   systemInstruction: string,
-  timeoutMs: number
+  timeoutMs: number,
+  thinkingLevel?: ThinkingLevel
 ): Promise<string> {
+  const config: Record<string, any> = {
+    systemInstruction,
+  };
+  if (thinkingLevel) {
+    config.thinkingConfig = { thinkingLevel };
+  }
+
   const apiPromise = genAI.models.generateContent({
     model,
     contents,
-    config: {
-      systemInstruction,
-    },
+    config,
   });
 
   const timeoutPromise = new Promise<never>((_, reject) =>
@@ -298,7 +304,7 @@ async function callOpenAiFailover(
 let lastGeminiWarmAt = 0;
 let lastGeminiWarmOk = false;
 let inFlightWarm: Promise<boolean> | null = null;
-const GEMINI_WARM_TTL_MS = 90000;
+const GEMINI_WARM_TTL_MS = 55000;
 
 export function markGeminiWarm(): void {
   lastGeminiWarmAt = Date.now();
@@ -316,28 +322,38 @@ export async function warmGeminiConnection(genAI: GoogleGenAI | null): Promise<b
   }
 
   inFlightWarm = (async () => {
-    try {
-      const apiPromise = genAI.models.generateContent({
-        model: 'gemini-3.1-flash-lite',
-        contents: [{ role: 'user', parts: [{ text: 'ok' }] }],
-        config: { maxOutputTokens: 1 },
-      });
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('warm timeout')), 4500)
-      );
-      await Promise.race([apiPromise, timeoutPromise]);
-      lastGeminiWarmAt = Date.now();
-      lastGeminiWarmOk = true;
-      return true;
-    } catch (err: any) {
-      console.warn('Gemini keep-warm ping note:', err?.message || err);
-      lastGeminiWarmAt = Date.now();
-      lastGeminiWarmOk = false;
-      return false;
-    } finally {
-      inFlightWarm = null;
+    const pingTargets: Array<{ model: string; thinkingLevel?: ThinkingLevel; timeoutMs: number }> = [
+      { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 8500 },
+      { model: 'gemini-3.1-flash-lite', timeoutMs: 7000 },
+    ];
+
+    for (const target of pingTargets) {
+      try {
+        const config = target.thinkingLevel
+          ? { thinkingConfig: { thinkingLevel: target.thinkingLevel } }
+          : undefined;
+        const apiPromise = genAI.models.generateContent({
+          model: target.model,
+          contents: [{ role: 'user', parts: [{ text: 'Reply with OK.' }] }],
+          config,
+        });
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error(`warm timeout (${target.model})`)), target.timeoutMs)
+        );
+        await Promise.race([apiPromise, timeoutPromise]);
+        lastGeminiWarmAt = Date.now();
+        lastGeminiWarmOk = true;
+        return true;
+      } catch (err: any) {
+        console.warn(`Gemini keep-warm ping (${target.model}) note:`, err?.message || err);
+      }
     }
-  })();
+
+    lastGeminiWarmOk = false;
+    return false;
+  })().finally(() => {
+    inFlightWarm = null;
+  });
 
   return inFlightWarm;
 }
@@ -346,7 +362,7 @@ export async function generateTutorReply(
   genAI: GoogleGenAI | null,
   payload: ChatRequestPayload
 ): Promise<{ reply: string; source: 'ai' | 'chatgpt' }> {
-  const { message, history } = payload;
+  const { message, history, gradeLevel, mode } = payload;
 
   const systemPrompt = buildTutorSystemPrompt(payload);
   const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
@@ -377,18 +393,29 @@ export async function generateTutorReply(
     });
   }
 
+  const needsDeeperReasoning =
+    gradeLevel === 'college' || gradeLevel === 'senior-high' || mode === 'math';
+  const primaryThinking = needsDeeperReasoning ? ThinkingLevel.MEDIUM : ThinkingLevel.LOW;
+
   let lastError: any = null;
 
   if (genAI) {
-    const attempts: Array<{ model: string; timeoutMs: number }> = [
-      { model: 'gemini-4-hydrogen', timeoutMs: 12000 },
-      { model: 'gemini-3.1-flash-lite', timeoutMs: 10000 },
-      { model: 'gemini-4-hydrogen', timeoutMs: 14000 },
+    const attempts: Array<{ model: string; timeoutMs: number; thinkingLevel?: ThinkingLevel }> = [
+      { model: 'gemini-4-hydrogen', timeoutMs: 22000, thinkingLevel: primaryThinking },
+      { model: 'gemini-3.1-flash-lite', timeoutMs: 15000 },
+      { model: 'gemini-4-hydrogen', timeoutMs: 22000, thinkingLevel: ThinkingLevel.LOW },
     ];
     for (let i = 0; i < attempts.length; i++) {
-      const { model, timeoutMs } = attempts[i];
+      const { model, timeoutMs, thinkingLevel } = attempts[i];
       try {
-        const reply = await callModelWithTimeout(genAI, model, contents, systemPrompt, timeoutMs);
+        const reply = await callModelWithTimeout(
+          genAI,
+          model,
+          contents,
+          systemPrompt,
+          timeoutMs,
+          thinkingLevel
+        );
         markGeminiWarm();
         return { reply, source: 'ai' };
       } catch (err: any) {

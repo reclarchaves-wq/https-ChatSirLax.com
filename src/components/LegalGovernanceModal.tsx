@@ -18,12 +18,14 @@ export type GovernanceDocTab = 'owner' | 'privacy' | 'donations' | 'terms';
 interface LegalGovernanceModalProps {
   isOpen: boolean;
   initialTab?: GovernanceDocTab;
+  playStoreCleanMode?: boolean;
   onClose: () => void;
 }
 
 export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
   isOpen,
   initialTab = 'owner',
+  playStoreCleanMode = false,
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<GovernanceDocTab>(initialTab);
@@ -84,7 +86,7 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
             }`}
           >
             <HeartHandshake size={14} />
-            <span>Donations</span>
+            <span>{playStoreCleanMode ? 'Stewardship' : 'Social Aid'}</span>
           </button>
 
           <button
@@ -116,18 +118,33 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
         <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-stone-700 leading-relaxed">
           {activeTab === 'owner' && (
             <div className="space-y-4">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase tracking-wider">
+                  Non-Commercial Community Social Service
+                </div>
+                <p className="text-xs text-emerald-950 font-medium leading-relaxed">
+                  <strong>{OFFICIAL_OWNER.initiativeType}:</strong> {OFFICIAL_OWNER.socialMission} Chat Sir Lax is
+                  <strong> not a commercial business</strong>—it charges ₱0 tuition, sells zero student data, and
+                  exists solely as a volunteer educational social service for Filipino and underserved learners.
+                </p>
+              </div>
+
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2">
                 <div className="flex items-center gap-2 text-amber-950 font-black text-base font-['Fredoka',sans-serif]">
                   <UserCheck size={18} className="text-amber-700" />
-                  <span>Rightful Owner &amp; Operator Declaration</span>
+                  <span>Rightful Owner &amp; Social Service Declaration</span>
                 </div>
                 <p className="text-xs sm:text-sm text-stone-700">
                   <strong>{OFFICIAL_OWNER.appName}</strong> (Android Package ID:{' '}
-                  <code>{OFFICIAL_OWNER.packageId}</code>) is created, owned, and governed by:
+                  <code>{OFFICIAL_OWNER.packageId}</code>) is created, owned, and stewarded as a non-commercial
+                  community outreach by:
                 </p>
                 <div className="bg-white rounded-xl p-3 border border-amber-200 space-y-1 text-xs">
                   <div>
-                    <strong className="text-stone-900">Official Owner:</strong> {OFFICIAL_OWNER.fullName}
+                    <strong className="text-stone-900">Official Founder &amp; Steward:</strong> {OFFICIAL_OWNER.fullName}
+                  </div>
+                  <div>
+                    <strong className="text-stone-900">Classification:</strong> {OFFICIAL_OWNER.initiativeType}
                   </div>
                   <div>
                     <strong className="text-stone-900">Designation:</strong> {OFFICIAL_OWNER.role}
@@ -153,13 +170,12 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
               <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-2">
                 <h4 className="font-black text-stone-900 flex items-center gap-1.5">
                   <Building2 size={16} className="text-amber-600" />
-                  Intellectual Property &amp; Brand Stewardship
+                  Intellectual Property &amp; Non-Commercial Protection
                 </h4>
                 <p className="text-xs text-stone-600">
-                  All rights, brand stewardship, educational curriculum, outreach coordination, and official APK / Play
-                  Store publishing rights belong exclusively to <strong>{OFFICIAL_OWNER.fullName}</strong>. No external
-                  party, reseller, or unverified third party is authorized to collect donations or charge fees for Chat
-                  Sir Lax without written authorization from {OFFICIAL_OWNER.fullName}.
+                  All educational materials, outreach coordination, and official APK / Play Store publishing rights
+                  belong to <strong>{OFFICIAL_OWNER.fullName}</strong> as a community social service. No external
+                  reseller or third party is authorized to sell access or charge fees to students using Chat Sir Lax.
                 </p>
               </div>
             </div>
@@ -167,43 +183,56 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
 
           {activeTab === 'donations' && (
             <div className="space-y-4">
+              {playStoreCleanMode && (
+                <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-1">
+                  <div className="font-black text-emerald-950 text-xs">
+                    Play Store Clean Mode Active (Store-Compliant Build)
+                  </div>
+                  <p className="text-xs text-emerald-900 leading-relaxed">
+                    In-app payment and donation checkout buttons are disabled in this build so Chat Sir Lax complies
+                    with Google Play &amp; App Store policies as a free educational social service app. Community
+                    volunteers and partners coordinate externally with {OFFICIAL_OWNER.fullName} via email.
+                  </p>
+                </div>
+              )}
+
               <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-2">
                 <h4 className="font-black text-rose-950 flex items-center gap-1.5">
                   <Scale size={16} className="text-rose-600" />
-                  Conflict-of-Interest &amp; Segregated Funds Policy
+                  Non-Commercial Social Service &amp; Stewardship Policy
                 </h4>
                 <p className="text-xs text-stone-700">{OFFICIAL_OWNER.policies.conflictOfInterest}</p>
-                <p className="text-xs text-stone-600 font-semibold">
-                  {OFFICIAL_OWNER.fundAllocation.ownerAdminCapNote}
-                </p>
+                {!playStoreCleanMode && (
+                  <p className="text-xs text-stone-600 font-semibold">
+                    {OFFICIAL_OWNER.fundAllocation.ownerAdminCapNote}
+                  </p>
+                )}
               </div>
 
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2">
                 <h4 className="font-black text-stone-900 flex items-center gap-1.5">
                   <CheckCircle2 size={16} className="text-emerald-600" />
-                  How Donations &amp; Student Aid Are Controlled
+                  How Community Outreach &amp; Student Aid Are Coordinated
                 </h4>
                 <ul className="list-disc pl-5 space-y-1.5 text-xs text-stone-700">
                   <li>
-                    <strong>Verified Channel Only:</strong> Sponsorships and partner support are coordinated directly
-                    with the rightful owner (
+                    <strong>Direct Founder Coordination:</strong> Community volunteers, teachers, and school drives
+                    coordinate directly with founder {OFFICIAL_OWNER.fullName} (
                     <a
-                      href={`mailto:${OFFICIAL_OWNER.email}?subject=Chat%20Sir%20Lax%20-%20Meal%20Sponsorship`}
+                      href={`mailto:${OFFICIAL_OWNER.email}?subject=Chat%20Sir%20Lax%20-%20Community%20Outreach`}
                       className="text-amber-800 font-bold underline"
                     >
                       {OFFICIAL_OWNER.email}
                     </a>
-                    ) or an authorized, segregated community feeding account under {OFFICIAL_OWNER.fullName}.
+                    ).
                   </li>
                   <li>
-                    <strong>Fixed Allocation Pledge:</strong> {OFFICIAL_OWNER.fundAllocation.studentFoodAndSuppliesPercent}% for student
-                    food funding, school supplies &amp; functionality, {OFFICIAL_OWNER.fundAllocation.creatorEffortPercent}% for
-                    creator effort &amp; app maintenance, and {OFFICIAL_OWNER.fundAllocation.geminiAiPercent}% for Gemini AI
-                    continuity.
+                    <strong>Free Core Education Always:</strong> Homework tutoring, voice explanations, study packs, and
+                    DIY guides remain 100% free for every learner with zero subscriptions or paywalls.
                   </li>
                   <li>
                     <strong>Student Verification:</strong> Meal assistance requests are reviewed confidentially with local
-                    schools, barangays, or verified community coordinators before voucher fulfillment.
+                    schools, barangays, or verified community coordinators before outreach fulfillment.
                   </li>
                 </ul>
               </div>
@@ -268,13 +297,13 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
           {activeTab === 'terms' && (
             <div className="space-y-3 text-xs text-stone-700">
               <h4 className="font-black text-base text-stone-900 font-['Fredoka',sans-serif]">
-                Terms of Use &amp; Educational Stewardship
+                Terms of Use &amp; Community Social Service Mission
               </h4>
               <div className="space-y-2 bg-stone-50 p-4 rounded-2xl border border-stone-200">
                 <p>
-                  <strong>1. Free Educational Access:</strong> Core tutoring, voice assistance, DIY guides, and offline
-                  study modules are provided free of charge by <strong>{OFFICIAL_OWNER.fullName}</strong> to empower
-                  underprivileged learners.
+                  <strong>1. Non-Commercial Free Educational Access:</strong> Chat Sir Lax is provided free of charge
+                  by <strong>{OFFICIAL_OWNER.fullName}</strong> as a community social service initiative—not a
+                  commercial service—to empower underserved pupils and college scholars.
                 </p>
                 <p>
                   <strong>2. Responsible AI Guidance:</strong> Explanations are designed for learning and study support.
@@ -282,9 +311,9 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
                   crafts.
                 </p>
                 <p>
-                  <strong>3. Authorized Outreach &amp; Monetization:</strong> Only the rightful owner (
-                  {OFFICIAL_OWNER.fullName}) may configure official sponsor keys, ad units, or external payment
-                  channels for verified community feeding drives.
+                  <strong>3. Authorized Outreach Stewardship:</strong> Only the founder ({OFFICIAL_OWNER.fullName}) may
+                  coordinate official community outreach, ad sustainability units, or verified store releases for Chat
+                  Sir Lax.
                 </p>
               </div>
             </div>

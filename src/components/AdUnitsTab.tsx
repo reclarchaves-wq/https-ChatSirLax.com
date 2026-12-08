@@ -15,6 +15,11 @@ import {
   normalizeAdSenseClientId,
 } from '../services/adsenseService';
 import { getApiBaseUrl } from '../services/chatService';
+import {
+  getPlayStoreCleanMode,
+  isBuildForcedCleanMode,
+  setPlayStoreCleanMode as persistPlayStoreCleanMode,
+} from '../services/storeComplianceService';
 import confetti from 'canvas-confetti';
 import {
   Key,
@@ -40,6 +45,8 @@ interface AdUnitsTabProps {
   onWatchAdToFeed: () => void;
   onTestContinueChatAd?: () => void;
   onOpenGovernance?: (tab: GovernanceDocTab) => void;
+  playStoreCleanMode?: boolean;
+  onTogglePlayStoreCleanMode?: (enabled: boolean) => void;
 }
 
 export const AdUnitsTab: React.FC<AdUnitsTabProps> = ({
@@ -47,6 +54,8 @@ export const AdUnitsTab: React.FC<AdUnitsTabProps> = ({
   onWatchAdToFeed,
   onTestContinueChatAd,
   onOpenGovernance,
+  playStoreCleanMode: cleanModeProp,
+  onTogglePlayStoreCleanMode,
 }) => {
   const initialConfig = getAdMobConfig();
   const initialAdSense = getAdSenseConfig();
@@ -58,6 +67,9 @@ export const AdUnitsTab: React.FC<AdUnitsTabProps> = ({
   const [secretSponsorKey, setSecretSponsorKey] = useState(initialConfig.secretSponsorKey);
   const [adsenseClientId, setAdsenseClientId] = useState(initialAdSense.clientId);
   const [adsenseBannerSlot, setAdsenseBannerSlot] = useState(initialAdSense.bannerSlotId);
+  const [localCleanMode, setLocalCleanMode] = useState<boolean>(() => getPlayStoreCleanMode());
+  const cleanModeActive = cleanModeProp !== undefined ? cleanModeProp : localCleanMode;
+  const cleanModeForcedByBuild = isBuildForcedCleanMode();
 
   const [showSecret, setShowSecret] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -267,6 +279,72 @@ export const AdUnitsTab: React.FC<AdUnitsTabProps> = ({
           >
             {testMode ? 'AdMob Test Mode: ON' : 'Live Production Ad IDs: ON'}
           </button>
+        </div>
+      </div>
+
+      {/* Play Store Clean Mode Toggle (Non-Commercial Social Service Build Compliance) */}
+      <div
+        className={`rounded-3xl border-2 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition ${
+          cleanModeActive
+            ? 'bg-emerald-50 border-emerald-300'
+            : 'bg-white border-stone-200'
+        }`}
+      >
+        <div className="space-y-1 max-w-2xl">
+          <div className="flex flex-wrap items-center gap-2">
+            <ShieldCheck size={17} className={cleanModeActive ? 'text-emerald-700' : 'text-amber-600'} />
+            <h3 className="text-base font-black text-stone-900 font-['Fredoka',sans-serif]">
+              Play Store Clean Mode (Social Service Store Compliance)
+            </h3>
+            <span
+              className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                cleanModeActive ? 'bg-emerald-600 text-white' : 'bg-stone-200 text-stone-700'
+              }`}
+            >
+              {cleanModeActive ? 'Store-Clean ON' : 'Full Web Mode'}
+            </span>
+          </div>
+          <p className="text-xs text-stone-600 leading-relaxed">
+            Hides the floating <strong>Piso Donate Box</strong>, all in-app <strong>Sponsor / Donation checkouts</strong>,
+            and external <strong>.apk sideload</strong> prompts so store builds strictly present Chat Sir Lax as a{' '}
+            <strong>non-commercial community social service &amp; free educational app</strong> (with AdMob active).
+            For permanent `.aab` store builds, set <code className="bg-white/80 px-1 rounded">VITE_PLAY_STORE_CLEAN_MODE=true</code>.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={cleanModeForcedByBuild}
+            onClick={() => {
+              const next = !cleanModeActive;
+              setLocalCleanMode(next);
+              persistPlayStoreCleanMode(next);
+              if (onTogglePlayStoreCleanMode) {
+                onTogglePlayStoreCleanMode(next);
+              }
+            }}
+            className={`px-4 py-2.5 rounded-xl text-xs font-black transition cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed ${
+              cleanModeActive
+                ? 'bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm'
+                : 'bg-stone-900 hover:bg-stone-800 text-white shadow-sm'
+            }`}
+          >
+            {cleanModeForcedByBuild
+              ? 'Locked ON by Build Flag'
+              : cleanModeActive
+              ? 'Play Store Clean Mode: ON'
+              : 'Enable Play Store Clean Mode'}
+          </button>
+          {onOpenGovernance && (
+            <button
+              type="button"
+              onClick={() => onOpenGovernance('owner')}
+              className="px-3 py-2.5 rounded-xl text-xs font-bold bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 transition cursor-pointer"
+            >
+              Social Service Declaration
+            </button>
+          )}
         </div>
       </div>
 

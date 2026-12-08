@@ -30,16 +30,18 @@ export function getApiBaseUrl(): string {
 export interface ServerHealthStatus {
   online: boolean;
   geminiConfigured: boolean;
+  geminiAwake: boolean;
   openaiConfigured: boolean;
   checkedAt: string;
 }
 
 export async function checkServerHealth(
-  timeoutMs: number = 5000,
+  timeoutMs: number = 10000,
   warm: boolean = false
 ): Promise<ServerHealthStatus> {
+  const effectiveTimeout = warm ? Math.max(timeoutMs, 10000) : timeoutMs;
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), effectiveTimeout) : null;
 
   try {
     const query = warm ? '?warm=1' : '';
@@ -53,6 +55,7 @@ export async function checkServerHealth(
       return {
         online: false,
         geminiConfigured: false,
+        geminiAwake: false,
         openaiConfigured: false,
         checkedAt: new Date().toISOString(),
       };
@@ -61,6 +64,7 @@ export async function checkServerHealth(
     return {
       online: true,
       geminiConfigured: Boolean(data?.geminiConfigured),
+      geminiAwake: Boolean(data?.geminiAwake),
       openaiConfigured: Boolean(data?.openaiConfigured),
       checkedAt: new Date().toISOString(),
     };
@@ -68,6 +72,7 @@ export async function checkServerHealth(
     return {
       online: false,
       geminiConfigured: false,
+      geminiAwake: false,
       openaiConfigured: false,
       checkedAt: new Date().toISOString(),
     };
@@ -117,6 +122,14 @@ export async function sendChatMessage(
 
   if (primaryBase !== '' && typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
     endpoints.push('/api/chat');
+  } else if (
+    primaryBase === '' &&
+    typeof window !== 'undefined' &&
+    window.location.origin !== CLOUD_RUN_API_URL &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1'
+  ) {
+    endpoints.push(`${CLOUD_RUN_API_URL}/api/chat`);
   }
 
   const cleanStudentProfile = studentProfile

@@ -28,6 +28,7 @@ interface FeedingTabProps {
   onSponsorMeal: (count: number, donorName?: string) => void;
   onWatchAdToFeed: () => void;
   onOpenGovernance?: (tab: GovernanceDocTab) => void;
+  playStoreCleanMode?: boolean;
 }
 
 export const FeedingTab: React.FC<FeedingTabProps> = ({
@@ -35,6 +36,7 @@ export const FeedingTab: React.FC<FeedingTabProps> = ({
   onSponsorMeal,
   onWatchAdToFeed,
   onOpenGovernance,
+  playStoreCleanMode = false,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'children' | 'college'>('all');
   const [assistanceSubmitted, setAssistanceSubmitted] = useState(false);
@@ -109,13 +111,15 @@ export const FeedingTab: React.FC<FeedingTabProps> = ({
               <span>Watch 1 Ad &rarr; Free Meal for a Student</span>
             </button>
 
-            <button
-              onClick={() => setShowSponsorModal(true)}
-              className="bg-rose-950/60 hover:bg-rose-950 text-white font-bold text-sm px-4 py-3 rounded-2xl border border-rose-300/40 transition flex items-center gap-2 cursor-pointer"
-            >
-              <UtensilsCrossed size={16} />
-              <span>Sponsor Warm Meals</span>
-            </button>
+            {!playStoreCleanMode && (
+              <button
+                onClick={() => setShowSponsorModal(true)}
+                className="bg-rose-950/60 hover:bg-rose-950 text-white font-bold text-sm px-4 py-3 rounded-2xl border border-rose-300/40 transition flex items-center gap-2 cursor-pointer"
+              >
+                <UtensilsCrossed size={16} />
+                <span>Sponsor Warm Meals</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -192,7 +196,7 @@ export const FeedingTab: React.FC<FeedingTabProps> = ({
             onClick={() => onOpenGovernance('donations')}
             className="shrink-0 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition cursor-pointer"
           >
-            View Donation Policy
+            {playStoreCleanMode ? 'View Social Service Policy' : 'View Donation Policy'}
           </button>
         )}
       </div>
@@ -493,8 +497,8 @@ export const FeedingTab: React.FC<FeedingTabProps> = ({
         </div>
       </div>
 
-      {/* Sponsor Modal */}
-      {showSponsorModal && (
+      {/* Sponsor Modal (hidden in Play Store Clean Mode) */}
+      {!playStoreCleanMode && showSponsorModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-200 animate-in fade-in duration-200">
             <h3 className="text-xl font-black text-stone-900 font-['Fredoka',sans-serif]">
