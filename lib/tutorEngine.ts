@@ -173,7 +173,8 @@ function formatReadableGeminiError(err: any): { message: string; statusCode: num
 
   if (statusCode === 429 || raw.includes('RESOURCE_EXHAUSTED')) {
     return {
-      message: 'Gemini rate limit reached briefly. Please wait a few seconds and tap Retry.',
+      message:
+        'Gemini Free Tier daily request quota reached. Please try again later or select a billing-enabled API key in Settings > Secrets to increase your quota.',
       statusCode: 429,
     };
   }
@@ -304,11 +305,26 @@ async function callOpenAiFailover(
 let lastGeminiWarmAt = 0;
 let lastGeminiWarmOk = false;
 let inFlightWarm: Promise<boolean> | null = null;
-const GEMINI_WARM_TTL_MS = 55000;
+const GEMINI_WARM_TTL_MS = 10 * 60 * 1000;
+const modelCooldownUntil = new Map<string, number>();
 
 export function markGeminiWarm(): void {
   lastGeminiWarmAt = Date.now();
   lastGeminiWarmOk = true;
+}
+
+function isQuotaOrRateLimitError(err: any): boolean {
+  const status = typeof err?.status === 'number' ? err.status : err?.statusCode;
+  const msg = String(err?.message || '');
+  return status === 429 || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('quota');
+}
+
+function setModelCooldown(model: string, err: any) {
+  if (!isQuotaOrRateLimitError(err)) return;
+  const msg = String(err?.message || '');
+  const retryMatch = msg.match(/"retryDelay"\s*:\s*"(\d+)s"/);
+  const retrySec = retryMatch ? Math.min(Number(retryMatch[1]) || 600, 3600) : 600;
+  modelCooldownUntil.set(model, Date.now() + Math.max(retrySec, 60) * 1000);
 }
 
 export async function warmGeminiConnection(genAI: GoogleGenAI | null): Promise<boolean> {
@@ -321,36 +337,22 @@ export async function warmGeminiConnection(genAI: GoogleGenAI | null): Promise<b
     return inFlightWarm;
   }
 
+  // Zero-generation-quota readiness check (does NOT consume generateContent daily quota)
   inFlightWarm = (async () => {
-    const pingTargets: Array<{ model: string; thinkingLevel?: ThinkingLevel; timeoutMs: number }> = [
-      { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 8500 },
-      { model: 'gemini-3.1-flash-lite', timeoutMs: 7000 },
-    ];
-
-    for (const target of pingTargets) {
-      try {
-        const config = target.thinkingLevel
-          ? { thinkingConfig: { thinkingLevel: target.thinkingLevel } }
-          : undefined;
-        const apiPromise = genAI.models.generateContent({
-          model: target.model,
-          contents: [{ role: 'user', parts: [{ text: 'Reply with OK.' }] }],
-          config,
-        });
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error(`warm timeout (${target.model})`)), target.timeoutMs)
-        );
-        await Promise.race([apiPromise, timeoutPromise]);
-        lastGeminiWarmAt = Date.now();
-        lastGeminiWarmOk = true;
-        return true;
-      } catch (err: any) {
-        console.warn(`Gemini keep-warm ping (${target.model}) note:`, err?.message || err);
-      }
+    try {
+      const apiPromise = genAI.models.get({ model: 'gemini-4-hydrogen' });
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('warm metadata timeout')), 6000)
+      );
+      await Promise.race([apiPromise, timeoutPromise]);
+      lastGeminiWarmAt = Date.now();
+      lastGeminiWarmOk = true;
+      return true;
+    } catch (err: any) {
+      console.warn('Gemini readiness check note:', err?.message || err);
+      lastGeminiWarmOk = false;
+      return false;
     }
-
-    lastGeminiWarmOk = false;
-    return false;
   })().finally(() => {
     inFlightWarm = null;
   });
@@ -400,34 +402,48 @@ export async function generateTutorReply(
   let lastError: any = null;
 
   if (genAI) {
-    const attempts: Array<{ model: string; timeoutMs: number; thinkingLevel?: ThinkingLevel }> = [
+    const now = Date.now();
+    const candidateAttempts: Array<{ model: string; timeoutMs: number; thinkingLevel?: ThinkingLevel }> = [
       { model: 'gemini-4-hydrogen', timeoutMs: 22000, thinkingLevel: primaryThinking },
       { model: 'gemini-3.1-flash-lite', timeoutMs: 15000 },
-      { model: 'gemini-4-hydrogen', timeoutMs: 22000, thinkingLevel: ThinkingLevel.LOW },
     ];
-    for (let i = 0; i < attempts.length; i++) {
-      const { model, timeoutMs, thinkingLevel } = attempts[i];
-      try {
-        const reply = await callModelWithTimeout(
-          genAI,
-          model,
-          contents,
-          systemPrompt,
-          timeoutMs,
-          thinkingLevel
-        );
-        markGeminiWarm();
-        return { reply, source: 'ai' };
-      } catch (err: any) {
-        lastError = err;
-        console.warn(`Gemini attempt ${i + 1} (${model}) failed:`, err?.message || err);
-        const isSecondaryModel = model !== 'gemini-4-hydrogen';
-        if (!isTransientGeminiError(err) && !isSecondaryModel) {
+    const attempts = candidateAttempts.filter((a) => (modelCooldownUntil.get(a.model) || 0) <= now);
+    const orderedAttempts = attempts.length > 0 ? attempts : candidateAttempts.slice(1);
+
+    for (let i = 0; i < orderedAttempts.length; i++) {
+      const { model, timeoutMs, thinkingLevel } = orderedAttempts[i];
+      const maxModelTries = model === 'gemini-3.1-flash-lite' ? 2 : 1;
+
+      for (let subTry = 0; subTry < maxModelTries; subTry++) {
+        try {
+          const reply = await callModelWithTimeout(
+            genAI,
+            model,
+            contents,
+            systemPrompt,
+            timeoutMs,
+            thinkingLevel
+          );
+          modelCooldownUntil.delete(model);
+          markGeminiWarm();
+          return { reply, source: 'ai' };
+        } catch (err: any) {
+          lastError = err;
+          setModelCooldown(model, err);
+          console.warn(`Gemini attempt ${i + 1}.${subTry + 1} (${model}) failed:`, err?.message || err);
+          if (isQuotaOrRateLimitError(err)) {
+            break;
+          }
+          if (subTry + 1 < maxModelTries && isTransientGeminiError(err)) {
+            await new Promise((resolve) => setTimeout(resolve, 700));
+            continue;
+          }
           break;
         }
-        if (i < attempts.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 250));
-        }
+      }
+
+      if (i < orderedAttempts.length - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 200));
       }
     }
   } else {

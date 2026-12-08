@@ -643,7 +643,7 @@ async function startServer() {
     if (client) {
       warmGeminiConnection(client).catch(() => {});
     }
-  }, 45000);
+  }, 10 * 60 * 1000);
 
   process.on('SIGTERM', () => {
     clearInterval(serverWarmTimer);
