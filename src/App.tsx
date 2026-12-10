@@ -19,7 +19,6 @@ import { RewardedAdModal } from './components/RewardedAdModal';
 import { InstallModal } from './components/InstallModal';
 import { LegalGovernanceModal, GovernanceDocTab } from './components/LegalGovernanceModal';
 import { BottomBannerAd } from './components/BottomBannerAd';
-import { DancingDonationBox } from './components/DancingDonationBox';
 import { Footer } from './components/Footer';
 import { INITIAL_COMMUNITY_STATS, INITIAL_OFFLINE_PACKS } from './data/mockData';
 import {
@@ -40,11 +39,6 @@ import { checkServerHealth, getApiBaseUrl } from './services/chatService';
 import { showNativeBannerAd, showNativeRewardedAd } from './services/admobService';
 import { syncAdSenseAccount } from './services/adsenseService';
 import { pingLiveUsage } from './services/usageService';
-import {
-  getPlayStoreCleanMode,
-  setPlayStoreCleanMode as persistPlayStoreCleanMode,
-  STORE_MODE_EVENT,
-} from './services/storeComplianceService';
 import { SpeechService } from './services/speechService';
 import {
   createInitialStreakState,
@@ -81,15 +75,6 @@ export default function App() {
   const [geminiReady, setGeminiReady] = useState<boolean>(true);
   const [language, setLanguage] = useState<LanguageMode>('simple-english');
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'huge'>('normal');
-  const [playStoreCleanMode, setPlayStoreCleanModeState] = useState<boolean>(() =>
-    getPlayStoreCleanMode()
-  );
-
-  useEffect(() => {
-    const syncCleanMode = () => setPlayStoreCleanModeState(getPlayStoreCleanMode());
-    window.addEventListener(STORE_MODE_EVENT, syncCleanMode);
-    return () => window.removeEventListener(STORE_MODE_EVENT, syncCleanMode);
-  }, []);
 
   // Firebase Student Auth & Memory state
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -383,48 +368,6 @@ export default function App() {
     });
   };
 
-  // Handle sponsoring meals
-  const handleSponsorMeal = (count: number, donorName?: string) => {
-    setStats((prev) => {
-      const updated = {
-        ...prev,
-        mealsServed: prev.mealsServed + count,
-      };
-      localStorage.setItem('csl_stats', JSON.stringify(updated));
-      return updated;
-    });
-
-    setUserStats((prev) => {
-      const nextMeals = prev.mealsSponsored + count;
-      const updated = {
-        ...prev,
-        mealsSponsored: nextMeals,
-      };
-      localStorage.setItem('csl_user_stats', JSON.stringify(updated));
-
-      // Check for milestone: 100 Meals Sponsored!
-      if (nextMeals >= 100 && prev.mealsSponsored < 100) {
-        try {
-          confetti({
-            particleCount: 120,
-            spread: 90,
-            origin: { y: 0.5 },
-            colors: ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#ec4899'],
-          });
-        } catch (_) {}
-      }
-      return updated;
-    });
-
-    if (!isOffline) {
-      fetch(`${getApiBaseUrl()}/api/support-meal`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'direct-sponsor', count, donorName }),
-      }).catch((e) => console.log('Offline queue:', e));
-    }
-  };
-
   // Handle watching ad to feed or unlock next 2 Sir Lax chats
   const handleWatchAdReward = (type: 'ad-watch' | 'chat-ad-gate' = 'ad-watch') => {
     setStats((prev) => {
@@ -627,14 +570,11 @@ export default function App() {
         fontSize={fontSize}
         setFontSize={setFontSize}
         onOpenAdUnits={() => setActiveTab('monetization')}
-        onOpenFeedModal={() => setActiveTab('feeding')}
         onOpenInstallModal={() => setIsInstallModalOpen(true)}
         onOpenAchievements={() => setActiveTab('achievements')}
         unlockedBadgesCount={unlockedBadgesCount}
         currentStreak={streakState.currentStreak}
         solvedToday={streakState.todaySolvedCount > 0}
-        mealsCount={stats.mealsServed}
-        playStoreCleanMode={playStoreCleanMode}
       />
 
       {/* Navigation Bar */}
@@ -712,9 +652,7 @@ export default function App() {
             onNavigateToTab={(tab) => setActiveTab(tab)}
             onSolveHomeworkQuick={handleSolveHomework}
             onSimulateNextDay={handleSimulateNextDay}
-            onSponsorMealQuick={(count) => handleSponsorMeal(count)}
             onWatchAdQuick={handleWatchOrRewardedAd}
-            playStoreCleanMode={playStoreCleanMode}
           />
         )}
 
@@ -730,10 +668,8 @@ export default function App() {
         {activeTab === 'feeding' && (
           <FeedingTab
             stats={stats}
-            onSponsorMeal={handleSponsorMeal}
             onWatchAdToFeed={handleWatchOrRewardedAd}
             onOpenGovernance={handleOpenGovernance}
-            playStoreCleanMode={playStoreCleanMode}
           />
         )}
 
@@ -742,10 +678,9 @@ export default function App() {
         {activeTab === 'dashboard' && (
           <DashboardTab
             stats={stats}
-            onOpenFeedModal={() => setActiveTab('feeding')}
+            onOpenOutreachTab={() => setActiveTab('feeding')}
             onWatchAdToFeed={handleWatchOrRewardedAd}
             onNavigateToAchievements={() => setActiveTab('achievements')}
-            playStoreCleanMode={playStoreCleanMode}
           />
         )}
 
@@ -755,33 +690,15 @@ export default function App() {
             onWatchAdToFeed={handleWatchOrRewardedAd}
             onTestContinueChatAd={triggerContinueChatAd}
             onOpenGovernance={handleOpenGovernance}
-            playStoreCleanMode={playStoreCleanMode}
-            onTogglePlayStoreCleanMode={(next) => {
-              const effective = persistPlayStoreCleanMode(next);
-              setPlayStoreCleanModeState(effective);
-            }}
           />
         )}
       </main>
-
-      {/* Floating Animated Community Donation Box (hidden in Play Store Clean Mode) */}
-      {!playStoreCleanMode && (
-        <DancingDonationBox
-          onDonationRecorded={(meals) => handleSponsorMeal(meals, 'Community Donation Box')}
-          onWatchAd={handleWatchOrRewardedAd}
-        />
-      )}
 
       {/* Non-intrusive Bottom Banner Ad & AdMob Unit */}
       <BottomBannerAd onWatchAd={handleWatchOrRewardedAd} />
 
       {/* Footer */}
-      <Footer
-        onOpenInstallModal={() => setIsInstallModalOpen(true)}
-        onOpenFeedModal={() => setActiveTab('feeding')}
-        onOpenGovernance={handleOpenGovernance}
-        playStoreCleanMode={playStoreCleanMode}
-      />
+      <Footer onOpenGovernance={handleOpenGovernance} />
 
       {/* Modals */}
       <RewardedAdModal
@@ -801,7 +718,6 @@ export default function App() {
       <LegalGovernanceModal
         isOpen={isGovernanceModalOpen}
         initialTab={governanceTab}
-        playStoreCleanMode={playStoreCleanMode}
         onClose={() => setIsGovernanceModalOpen(false)}
       />
     </div>

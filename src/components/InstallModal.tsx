@@ -3,19 +3,14 @@ import { SIR_LAX_AVATAR } from '../data/mockData';
 import confetti from 'canvas-confetti';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import {
-  Download,
   Check,
   Smartphone,
   WifiOff,
   Volume2,
   X,
   Share2,
-  Copy,
   Laptop,
   CheckCircle2,
-  Code2,
-  ExternalLink,
-  Terminal,
 } from 'lucide-react';
 
 interface InstallModalProps {
@@ -26,7 +21,7 @@ interface InstallModalProps {
 export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [isCopied, setIsCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState<'android' | 'apk-build' | 'ios' | 'pc'>(() =>
+  const [activeTab, setActiveTab] = useState<'android' | 'ios' | 'pc'>(() =>
     isIOS ? 'ios' : 'android'
   );
   const [installSuccess, setInstallSuccess] = useState(false);
@@ -63,8 +58,8 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: 'Chat Sir Lax - Libreng AI Tutor at Pag-asa',
-          text: 'Libreng AI Tutor para sa mga estudyante! Piso ay mahalagang tulong sa kabataang estudyante!',
+          title: 'Chat Sir Lax - Free AI Tutor',
+          text: 'Free AI tutor and offline study packs for Filipino students!',
           url,
         });
         return;
@@ -91,8 +86,8 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
               <img src={SIR_LAX_AVATAR} alt="Chat Sir Lax Icon" className="w-full h-full object-cover" />
             </div>
             <div>
-              <h3 className="font-black text-lg font-['Fredoka',sans-serif]">Install &amp; Build Chat Sir Lax APK</h3>
-              <p className="text-xs text-amber-100">Capacitor Android Project &bull; PWA Instant App &bull; Free</p>
+              <h3 className="font-black text-lg font-['Fredoka',sans-serif]">Add Chat Sir Lax to Home Screen</h3>
+              <p className="text-xs text-amber-100">Quick Browser Shortcut &bull; Works Offline &bull; Free</p>
             </div>
           </div>
           <button
@@ -105,13 +100,12 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
 
         {/* Scrollable Body */}
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
-          {/* Main 1-Click Install CTA */}
           <div className="bg-amber-50 rounded-2xl p-4 border border-amber-200 text-center space-y-2">
             <h4 className="font-black text-base text-stone-900 font-['Fredoka',sans-serif]">
-              Instant Install on Your Phone (No Play Store Wait)
+              Save Quick Study Access on Your Device
             </h4>
             <p className="text-xs text-stone-600">
-              Install directly on Android Chrome or build the native <code>.apk</code> from the included Capacitor Android project.
+              Pin Chat Sir Lax to your browser home screen for instant offline study pack access.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-2 pt-1 justify-center">
@@ -123,21 +117,13 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
                   <Smartphone size={17} />
                   <span>
                     {isInstallable
-                      ? 'Tap to Install App'
+                      ? 'Add to Home Screen'
                       : isIOS
-                      ? 'How to Install on iPhone'
-                      : 'How to Install on Android'}
+                      ? 'How to Add on iPhone'
+                      : 'How to Add on Android'}
                   </span>
                 </button>
               )}
-
-              <button
-                onClick={() => setActiveTab('apk-build')}
-                className="py-3 px-3.5 bg-stone-900 hover:bg-stone-800 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Download size={15} className="text-amber-400" />
-                <span>Build .APK File</span>
-              </button>
 
               <button
                 onClick={copyShareLink}
@@ -154,16 +140,16 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
                 <CheckCircle2 size={15} className="text-emerald-600" />
                 <span>
                   {installSuccess
-                    ? 'App successfully installed to your home screen!'
-                    : 'Running in installed standalone app mode!'}
+                    ? 'Shortcut added to your home screen!'
+                    : 'Running in standalone app mode!'}
                 </span>
               </div>
             )}
           </div>
 
-          {/* Device & APK Build Tabs */}
+          {/* Browser Device Tabs */}
           <div>
-            <div className="grid grid-cols-4 gap-1 border-b border-stone-200 pb-2">
+            <div className="grid grid-cols-3 gap-1 border-b border-stone-200 pb-2">
               <button
                 onClick={() => setActiveTab('android')}
                 className={`py-1.5 px-1 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
@@ -173,19 +159,7 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
                 }`}
               >
                 <Smartphone size={13} />
-                <span>Android</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('apk-build')}
-                className={`py-1.5 px-1 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
-                  activeTab === 'apk-build'
-                    ? 'bg-amber-600 text-white'
-                    : 'text-stone-600 hover:bg-stone-100'
-                }`}
-              >
-                <Code2 size={13} />
-                <span>APK Build</span>
+                <span>Android Chrome</span>
               </button>
 
               <button
@@ -213,7 +187,6 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
               </button>
             </div>
 
-            {/* Instruction Steps */}
             <div className="mt-3 bg-stone-50 rounded-2xl p-3.5 border border-stone-200 text-xs text-stone-700 space-y-2.5">
               {activeTab === 'android' && (
                 <>
@@ -227,48 +200,9 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
                   </div>
                   <div className="flex items-start gap-2.5">
                     <span className="w-5 h-5 rounded-full bg-amber-500 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">3</span>
-                    <span>Select <strong>&ldquo;Install app&rdquo;</strong> or <strong>&ldquo;Add to Home screen&rdquo;</strong>.</span>
-                  </div>
-                  <div className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-amber-500 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">4</span>
-                    <span>The <strong>Chat Sir Lax</strong> icon will appear on your phone screen and work offline!</span>
+                    <span>Select <strong>&ldquo;Add to Home screen&rdquo;</strong>.</span>
                   </div>
                 </>
-              )}
-
-              {activeTab === 'apk-build' && (
-                <div className="space-y-3">
-                  <div className="bg-white p-3 rounded-xl border border-amber-200 space-y-1.5">
-                    <div className="font-black text-stone-900 flex items-center gap-1.5">
-                      <Terminal size={14} className="text-amber-600" />
-                      <span>Option A: Free Store .AAB &amp; Student .APK (GitHub Actions)</span>
-                    </div>
-                    <p className="text-[11px] text-stone-600 leading-relaxed">
-                      Push to GitHub <code>main</code> and open the <strong>Actions</strong> tab to download both <strong>ChatSirLax-Android-APK</strong> (for direct student sideloading, Amazon Appstore, and Samsung Galaxy Store) and <strong>ChatSirLax-PlayStore-AAB</strong> (for Google Play Console). Add signing secrets for store-signed release builds.
-                    </p>
-                  </div>
-
-                  <div className="bg-white p-3 rounded-xl border border-stone-200 space-y-1.5">
-                    <div className="font-black text-stone-900">Option B: Build Signed .APK / .AAB in Android Studio</div>
-                    <pre className="bg-stone-900 text-amber-300 p-2 rounded-lg text-[10px] font-mono overflow-x-auto">
-{`npm run build:android
-cd android && ./gradlew assembleDebug bundleRelease`}
-                    </pre>
-                    <p className="text-[11px] text-stone-500">
-                      Outputs: <code>app-debug.apk</code> (direct install) &amp; <code>app-release.aab</code> (Google Play).
-                    </p>
-                  </div>
-
-                  <div className="bg-white p-3 rounded-xl border border-sky-200 space-y-1.5">
-                    <div className="font-black text-stone-900 flex items-center justify-between">
-                      <span>Option C: Published App URL + PWABuilder</span>
-                      <ExternalLink size={12} className="text-sky-600" />
-                    </div>
-                    <p className="text-[11px] text-stone-600 leading-relaxed">
-                      Paste your published app address into <strong>pwabuilder.com</strong> and click <strong>Package for Stores &rarr; Android</strong> so students install a native app icon with no browser URL bar.
-                    </p>
-                  </div>
-                </div>
               )}
 
               {activeTab === 'ios' && (
@@ -285,10 +219,6 @@ cd android && ./gradlew assembleDebug bundleRelease`}
                     <span className="w-5 h-5 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">3</span>
                     <span>Scroll down and tap <strong>&ldquo;Add to Home Screen&rdquo;</strong>.</span>
                   </div>
-                  <div className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">4</span>
-                    <span>Tap <strong>&ldquo;Add&rdquo;</strong> in the top right. Done!</span>
-                  </div>
                 </>
               )}
 
@@ -300,32 +230,27 @@ cd android && ./gradlew assembleDebug bundleRelease`}
                   </div>
                   <div className="flex items-start gap-2.5">
                     <span className="w-5 h-5 rounded-full bg-indigo-500 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">2</span>
-                    <span>Look at the right side of the address bar at the top (near the bookmark star).</span>
-                  </div>
-                  <div className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-indigo-500 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">3</span>
-                    <span>Click the <strong>Install icon (computer screen with a down arrow)</strong>.</span>
+                    <span>Click the <strong>Install icon</strong> on the right side of the address bar.</span>
                   </div>
                 </>
               )}
             </div>
           </div>
 
-          {/* Feature Highlights for Poor Families & Low-End Phones */}
           <div className="space-y-2 text-xs text-stone-700">
             <div className="flex items-center gap-2 bg-stone-50 p-2.5 rounded-xl border border-stone-100">
               <Smartphone size={16} className="text-amber-600 shrink-0" />
-              <span><strong>Ultra Lightweight:</strong> Runs smoothly even on budget Android phones with only 1GB RAM.</span>
+              <span><strong>Lightweight:</strong> Runs smoothly on budget Android phones.</span>
             </div>
 
             <div className="flex items-center gap-2 bg-stone-50 p-2.5 rounded-xl border border-stone-100">
               <WifiOff size={16} className="text-sky-600 shrink-0" />
-              <span><strong>Offline Study Engine:</strong> Download study modules once, then study at home without mobile data.</span>
+              <span><strong>Offline Study Engine:</strong> Download study modules once, then review offline.</span>
             </div>
 
             <div className="flex items-center gap-2 bg-stone-50 p-2.5 rounded-xl border border-stone-100">
               <Volume2 size={16} className="text-rose-600 shrink-0" />
-              <span><strong>Hands-Free Voice:</strong> Grade 1 pupils can speak homework questions directly into the microphone.</span>
+              <span><strong>Hands-Free Voice:</strong> Pupils can speak homework questions directly into the mic.</span>
             </div>
           </div>
         </div>

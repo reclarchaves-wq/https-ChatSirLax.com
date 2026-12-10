@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sparkles, X, ChevronDown, UtensilsCrossed } from 'lucide-react';
+import { Sparkles, X, ChevronDown } from 'lucide-react';
 import { isNativeAdMobAvailable } from '../services/admobService';
 import {
   getAdSenseConfig,
@@ -109,13 +109,13 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
                 <div className="truncate">
                   <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-amber-300">
-                    <span>ADMOB + COMMUNITY SPONSOR UNIT</span>
+                    <span>FREE EDUCATION SUPPORT</span>
                     <span className="text-[9px] bg-emerald-900/90 text-emerald-200 px-1.5 py-0.2 rounded font-mono">
-                      ACTIVE
+                      NON-PROFIT
                     </span>
                   </div>
                   <p className="text-xs text-stone-200 truncate">
-                    Helps keep Chat Sir Lax online &amp; supports Filipino student food and school supplies.
+                    Optional ads help keep Chat Sir Lax 100% free for Filipino pupils &amp; college students.
                   </p>
                 </div>
               </div>
@@ -126,8 +126,8 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
                 onClick={onWatchAd}
                 className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs px-2.5 py-1 rounded-xl transition cursor-pointer flex items-center gap-1 shadow-xs"
               >
-                <UtensilsCrossed size={12} />
-                <span className="hidden sm:inline">Feed Student</span>
+                <Sparkles size={12} />
+                <span className="hidden sm:inline">Support App</span>
               </button>
 
               <button
@@ -141,7 +141,7 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
               <button
                 onClick={() => setClosed(true)}
                 className="text-stone-400 hover:text-white p-1 cursor-pointer"
-                title="Close ad"
+                title="Close banner"
               >
                 <X size={15} />
               </button>
@@ -150,7 +150,7 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
         ) : (
           <div className="flex items-center justify-between w-full text-xs">
             <span className="text-amber-300 font-bold flex items-center gap-1">
-              <Sparkles size={13} /> Sponsor Ad Active (Supports Feeding Program)
+              <Sparkles size={13} /> Free Education Support Active
             </span>
             <button
               onClick={() => setMinimized(false)}

@@ -5,7 +5,6 @@ import {
   Wifi,
   WifiOff,
   Sparkles,
-  HeartHandshake,
   ShieldCheck,
   Download,
   Trophy,
@@ -26,7 +25,6 @@ interface HeaderProps {
   language: LanguageMode;
   setLanguage: (lang: LanguageMode) => void;
   onOpenAdUnits: () => void;
-  onOpenFeedModal: () => void;
   onOpenInstallModal: () => void;
   onOpenAchievements?: () => void;
   unlockedBadgesCount?: number;
@@ -34,8 +32,6 @@ interface HeaderProps {
   solvedToday?: boolean;
   fontSize: 'normal' | 'large' | 'huge';
   setFontSize: (size: 'normal' | 'large' | 'huge') => void;
-  mealsCount: number;
-  playStoreCleanMode?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -47,7 +43,6 @@ export const Header: React.FC<HeaderProps> = ({
   language,
   setLanguage,
   onOpenAdUnits,
-  onOpenFeedModal,
   onOpenInstallModal,
   onOpenAchievements,
   unlockedBadgesCount = 0,
@@ -55,24 +50,28 @@ export const Header: React.FC<HeaderProps> = ({
   solvedToday = false,
   fontSize,
   setFontSize,
-  mealsCount,
-  playStoreCleanMode = false,
 }) => {
   const { isInstallable, isInstalled } = usePWAInstall();
   const [shareFeedback, setShareFeedback] = useState<'idle' | 'shared' | 'copied'>('idle');
   const firstName = studentName ? studentName.trim().split(/\s+/)[0] : '';
 
+  let isNativeAndroid = false;
+  try {
+    isNativeAndroid = Capacitor.isNativePlatform();
+  } catch {
+    isNativeAndroid = false;
+  }
+
   const handleShareApp = async () => {
-    let shareUrl = typeof window !== 'undefined' ? window.location.origin : '';
-    try {
-      if (Capacitor.isNativePlatform()) {
-        shareUrl = 'https://ais-pre-zny3pqynnj3ze7qcc35dln-843808826475.asia-east1.run.app';
-      }
-    } catch {}
+    const shareUrl = isNativeAndroid
+      ? 'https://ais-pre-zny3pqynnj3ze7qcc35dln-843808826475.asia-east1.run.app'
+      : typeof window !== 'undefined'
+      ? window.location.origin
+      : '';
 
     const shareData = {
       title: 'Chat Sir Lax',
-      text: 'Free AI tutor, homework helper & offline study packs for Filipino students! Try Chat Sir Lax:',
+      text: 'Free AI tutor, homework helper & offline study packs for students! Try Chat Sir Lax:',
       url: shareUrl,
     };
 
@@ -86,7 +85,6 @@ export const Header: React.FC<HeaderProps> = ({
         if (err?.name === 'AbortError') {
           return;
         }
-        // Fall through to clipboard fallback if Web Share fails
       }
     }
 
@@ -103,11 +101,11 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-30 bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-600 text-white shadow-md border-b-4 border-amber-300 [@media(max-height:480px)]:static">
-      {/* Top micro bar for live online alert status & feeding announcement */}
+      {/* Top micro bar */}
       <div className="bg-amber-800/80 px-2.5 sm:px-3 py-1 text-xs flex flex-wrap items-center justify-between text-amber-100 gap-1.5 border-b border-amber-700/50 [@media(max-height:480px)]:hidden">
         <div className="flex items-center gap-2 font-medium">
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-amber-950 uppercase tracking-wide">
-            {playStoreCleanMode ? 'Social Service' : 'APK Mission'}
+            Social Service
           </span>
           <span className="truncate">
             &ldquo;EDUCATION IS THE KEY FOR CHANGE!&rdquo; 🇵🇭 Free for all pupils &amp; college youth
@@ -123,7 +121,7 @@ export const Header: React.FC<HeaderProps> = ({
             title={
               isOffline
                 ? 'No internet connection detected'
-                : 'Live online monitor active — Sir Lax AI stays ready at all times'
+                : 'Online — Sir Lax AI tutor is ready'
             }
           >
             {isOffline ? (
@@ -135,22 +133,18 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             )}
             {isOffline
-              ? 'Offline • Waiting for Internet'
+              ? 'Offline • Study Packs Ready'
               : geminiReady
-              ? 'Online • Gemini AI Alert'
-              : 'Online • AI Ready'}
+              ? 'Online • AI Ready'
+              : 'Online • Ready'}
           </span>
 
-          {!isInstalled && !playStoreCleanMode && (
+          {!isNativeAndroid && !isInstalled && isInstallable && (
             <button
               onClick={onOpenInstallModal}
-              className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded transition cursor-pointer font-semibold ${
-                isInstallable
-                  ? 'bg-amber-400 hover:bg-amber-300 text-amber-950 shadow-sm'
-                  : 'bg-white/20 hover:bg-white/30 text-white'
-              }`}
+              className="inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded transition cursor-pointer font-semibold bg-amber-400 hover:bg-amber-300 text-amber-950 shadow-sm"
             >
-              <Download size={12} /> {isInstallable ? 'Install App' : 'Install / APK'}
+              <Download size={12} /> Add App
             </button>
           )}
         </div>
@@ -160,20 +154,14 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-7xl mx-auto px-2.5 sm:px-4 py-2 sm:py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
         {/* Brand identity */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <div
-            className={`relative group shrink-0 ${playStoreCleanMode ? '' : 'cursor-pointer'}`}
-            onClick={playStoreCleanMode ? undefined : onOpenInstallModal}
-          >
-            <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-white shadow-md bg-white p-0.5 transform transition group-hover:scale-105">
+          <div className="relative group shrink-0">
+            <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-white shadow-md bg-white p-0.5">
               <img
                 src={SIR_LAX_AVATAR}
                 alt="Chat Sir Lax Avatar"
                 className="w-full h-full object-cover rounded-xl"
               />
             </div>
-            <span className="absolute -bottom-1 -right-1 bg-yellow-400 text-amber-950 text-[8px] sm:text-[9px] font-extrabold px-1 sm:px-1.5 py-0.2 rounded-full border border-amber-900 shadow">
-              APK
-            </span>
           </div>
 
           <div className="min-w-0">
@@ -182,7 +170,7 @@ export const Header: React.FC<HeaderProps> = ({
                 Chat Sir Lax
               </h1>
               <span className="hidden md:inline-flex items-center gap-1 text-[11px] bg-amber-400/30 text-amber-100 px-2 py-0.5 rounded-full border border-amber-200/40 shrink-0">
-                <ShieldCheck size={12} /> Verified Teacher Bot
+                <ShieldCheck size={12} /> Free Community Tutor
               </span>
             </div>
             <p className="text-[11px] sm:text-sm text-amber-100 font-medium line-clamp-1">
@@ -296,21 +284,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          {/* Quick Sponsor Meal button (hidden in Play Store Clean Mode) */}
-          {!playStoreCleanMode && (
-            <button
-              onClick={onOpenFeedModal}
-              className="flex items-center gap-1.5 bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl shadow-md transition transform hover:scale-105 cursor-pointer border border-rose-300"
-            >
-              <HeartHandshake size={15} className="text-yellow-200 animate-pulse" />
-              <span className="hidden sm:inline">Feed Students</span>
-              <span className="bg-black/25 px-1.5 py-0.5 rounded-full text-[11px]">
-                {mealsCount.toLocaleString()}
-              </span>
-            </button>
-          )}
-
-          {/* Share App button (Web Share API + clipboard fallback) */}
+          {/* Share App button */}
           <button
             type="button"
             onClick={handleShareApp}
@@ -332,14 +306,14 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
           </button>
 
-          {/* Secret Key & Ad Units Config button */}
+          {/* Free Support Info button */}
           <button
             onClick={onOpenAdUnits}
             className="p-1.5 sm:px-2.5 sm:py-1.5 bg-amber-900/60 hover:bg-amber-900 text-amber-100 hover:text-white rounded-xl border border-amber-600 transition text-xs font-semibold flex items-center gap-1 cursor-pointer"
-            title="Secret Ad Units & Monetization Setup"
+            title="How Chat Sir Lax Stays Free"
           >
             <Sparkles size={14} className="text-yellow-300" />
-            <span className="hidden xl:inline">Ad Units Key</span>
+            <span className="hidden xl:inline">Free Access</span>
           </button>
         </div>
       </div>

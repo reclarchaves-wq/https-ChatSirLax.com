@@ -22,18 +22,16 @@ import {
 
 interface DashboardTabProps {
   stats: CommunityStats;
-  onOpenFeedModal: () => void;
+  onOpenOutreachTab: () => void;
   onWatchAdToFeed: () => void;
   onNavigateToAchievements?: () => void;
-  playStoreCleanMode?: boolean;
 }
 
 export const DashboardTab: React.FC<DashboardTabProps> = ({
   stats,
-  onOpenFeedModal,
+  onOpenOutreachTab,
   onWatchAdToFeed,
   onNavigateToAchievements,
-  playStoreCleanMode = false,
 }) => {
   const goalMeals = 20000;
   const progressPercent = Math.min(100, Math.round((stats.mealsServed / goalMeals) * 100));
@@ -73,8 +71,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               Local Community Engagement &amp; Impact Dashboard
             </h2>
             <p className="mt-2 text-indigo-100 text-xs sm:text-sm max-w-2xl font-medium">
-              Transparent, measurable change powered by community teachers, donors, and the free Chat Sir Lax
-              applet. Track how every homework solved and every meal served brings us closer to ending educational poverty.
+              Transparent community progress powered by volunteer teachers and the free Chat Sir Lax educational
+              initiative. Track how every homework solved and every outreach milestone empowers Filipino learners.
             </p>
           </div>
 
@@ -84,17 +82,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               className="bg-yellow-400 hover:bg-yellow-300 text-stone-900 font-black text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md transition cursor-pointer flex items-center justify-center gap-2"
             >
               <Sparkles size={16} />
-              <span>Watch Ad to Feed (+1)</span>
+              <span>Support Free AI (+1)</span>
             </button>
-            {!playStoreCleanMode && (
-              <button
-                onClick={onOpenFeedModal}
-                className="bg-white/20 hover:bg-white/30 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-white/40 transition cursor-pointer flex items-center justify-center gap-2"
-              >
-                <Heart size={16} />
-                <span>Sponsor Meals</span>
-              </button>
-            )}
+            <button
+              onClick={onOpenOutreachTab}
+              className="bg-white/20 hover:bg-white/30 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-white/40 transition cursor-pointer flex items-center justify-center gap-2"
+            >
+              <Heart size={16} />
+              <span>View Outreach</span>
+            </button>
           </div>
         </div>
 
@@ -248,7 +244,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             </span>
             <span className="inline-flex items-center gap-1 bg-stone-100 px-2.5 py-1 rounded-lg font-semibold">
               <Smartphone size={13} className="text-emerald-600" />
-              Android APK Active: <strong>{usage.breakdown.androidApk}</strong>
+              Android App Active: <strong>{usage.breakdown.androidApk}</strong>
             </span>
           </div>
         )}
@@ -263,10 +259,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             </div>
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">
-                Student &amp; Sponsor Motivation
+                Student Learning Motivation
               </span>
               <h3 className="text-lg sm:text-xl font-black text-stone-900 font-['Fredoka',sans-serif] mt-0.5">
-                Earn Badges for 10 Homeworks Solved &amp; 100 Meals Sponsored!
+                Earn Badges for 10 Homeworks Solved &amp; Community Milestones!
               </h3>
               <p className="text-xs text-stone-600 mt-0.5">
                 Track personal study streaks, celebrate milestones with Sir Lax voice praise, and earn printable Honor Certificates.
@@ -291,7 +287,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <h3 className="text-lg sm:text-xl font-black text-stone-900 font-['Fredoka',sans-serif]">
               Active Community Learning Hubs
             </h3>
-            <p className="text-xs text-stone-500">Free tutoring, homework help, hot soup, and offline APK installation stations</p>
+            <p className="text-xs text-stone-500">Free tutoring, homework help, community meals, and offline study corners</p>
           </div>
           <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> All Hubs Open

@@ -766,7 +766,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
         <div className="shrink-0 bg-amber-100 border-t-2 border-amber-400 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
           <div className="font-bold flex items-center gap-1.5">
             <Sparkles size={15} className="text-amber-700 shrink-0" />
-            <span>Watch 1 quick sponsor ad to continue chatting with Sir Lax!</span>
+            <span>Watch 1 quick support ad to continue chatting with Sir Lax!</span>
           </div>
           <button
             type="button"

@@ -12,7 +12,7 @@
     "fil": "Sir Lax",
     "tl": "Sir Lax"
   },
-  "description": "Free offline-ready AI tutor and voice assistant for Grade 1–6 pupils and struggling college youth. Solve homework step-by-step in Simple English, Tagalog, or Bilingual mode, download zero-data study packs and DIY school crafts, build a Daily Study Streak to earn honor badges, and help sponsor hot meals for hungry students.",
+  "description": "Free offline-ready AI tutor and voice assistant for Grade 1–6 pupils and struggling college youth. Solve homework step-by-step in Simple English, Tagalog, or Bilingual mode, download zero-data study packs and DIY school crafts, build a Daily Study Streak to earn honor badges, and explore non-profit community outreach.",
   "dir": "ltr",
   "lang": "en",
   "start_url": "/",
@@ -85,9 +85,9 @@
       ]
     },
     {
-      "name": "Feeding Programs & Vouchers",
-      "short_name": "Feed Kids",
-      "description": "Sponsor hot meals and support hungry students",
+      "name": "Community Outreach",
+      "short_name": "Outreach",
+      "description": "Explore community feeding drives and free student outreach",
       "url": "/?tab=feeding",
       "icons": [
         {
@@ -125,7 +125,7 @@
       "sizes": "1080x1920",
       "type": "image/jpeg",
       "form_factor": "narrow",
-      "label": "Community Feeding Programs & Meal Sponsorships"
+      "label": "Community Outreach & Feeding Drives"
     },
     {
       "src": "/assets/screenshots/desktop-wide.jpg",

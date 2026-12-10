@@ -113,7 +113,7 @@ service cloud.firestore {
           'updatedAt'
         ]);
 
-      allow delete: if false;
+      allow delete: if isValidId(userId) && isOwner(userId);
 
       match /messages/{messageId} {
         allow get: if isValidId(userId)

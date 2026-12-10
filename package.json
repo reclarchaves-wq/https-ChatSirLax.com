@@ -7,7 +7,7 @@
     "dev": "tsx server.ts",
     "build": "vite build",
     "build:android": "vite build && npx cap sync android",
-    "build:playstore": "VITE_PLAY_STORE_CLEAN_MODE=true vite build && npx cap sync android",
+    "build:playstore": "vite build && npx cap sync android",
     "start": "tsx server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

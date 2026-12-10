@@ -212,7 +212,7 @@ export const CommunityImpactChart: React.FC<CommunityImpactChartProps> = ({ stat
             </span>
           </div>
           <p className="text-xs text-stone-500 mt-0.5">
-            Tracks daily warm meals served alongside homeworks simplified across communities—updates live as students learn and supporters donate.
+            Tracks daily community outreach meals alongside homeworks simplified across neighborhoods—updated live as learners study.
           </p>
         </div>
 

@@ -58,13 +58,13 @@ jobs:
         run: |
           ./gradlew assembleDebug assembleRelease
 
-      - name: Rebuild web bundle in Play Store Clean Mode for AAB
+      - name: Sync non-profit web bundle for Google Play AAB
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
         run: |
           npm run build:playstore
 
-      - name: Build Google Play Store AAB (Clean Mode)
+      - name: Build Google Play Store AAB
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}

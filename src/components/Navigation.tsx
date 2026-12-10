@@ -1,7 +1,24 @@
 import React from 'react';
-import { MessageSquareText, BookOpenCheck, UtensilsCrossed, Image as ImageIcon, BarChart3, Coins, Trophy, UserCheck } from 'lucide-react';
+import {
+  MessageSquareText,
+  BookOpenCheck,
+  UtensilsCrossed,
+  Image as ImageIcon,
+  BarChart3,
+  HeartHandshake,
+  Trophy,
+  UserCheck,
+} from 'lucide-react';
 
-export type TabKey = 'chat' | 'register' | 'offline-packs' | 'feeding' | 'media' | 'dashboard' | 'achievements' | 'monetization';
+export type TabKey =
+  | 'chat'
+  | 'register'
+  | 'offline-packs'
+  | 'feeding'
+  | 'media'
+  | 'dashboard'
+  | 'achievements'
+  | 'monetization';
 
 interface NavigationProps {
   activeTab: TabKey;
@@ -50,9 +67,9 @@ export const Navigation: React.FC<NavigationProps> = ({
     },
     {
       id: 'feeding' as TabKey,
-      label: 'Feeding Programs',
+      label: 'Community Outreach',
       icon: UtensilsCrossed,
-      badge: 'Kids & College',
+      badge: 'Social Service',
       badgeColor: 'bg-rose-500 text-white',
     },
     {
@@ -66,15 +83,15 @@ export const Navigation: React.FC<NavigationProps> = ({
       id: 'dashboard' as TabKey,
       label: 'Community Impact',
       icon: BarChart3,
-      badge: 'Live Monitor',
+      badge: 'Progress',
       badgeColor: 'bg-indigo-500 text-white',
     },
     {
       id: 'monetization' as TabKey,
-      label: 'Ad Units & Support',
-      icon: Coins,
-      badge: 'Secret Key',
-      badgeColor: 'bg-yellow-600 text-white',
+      label: 'Free Access & Ads',
+      icon: HeartHandshake,
+      badge: 'Non-Profit',
+      badgeColor: 'bg-emerald-600 text-white',
     },
   ];
 

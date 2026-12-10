@@ -2,6 +2,7 @@ import type { User } from 'firebase/auth';
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -209,6 +210,20 @@ export async function clearStudentMessages(uid: string): Promise<void> {
       batch.delete(docSnap.ref);
     });
     await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function deleteStudentProfileAndMessages(uid: string): Promise<void> {
+  await clearStudentMessages(uid);
+  const path = `users/${uid}`;
+  const docRef = doc(db, 'users', uid);
+  try {
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      await deleteDoc(docRef);
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

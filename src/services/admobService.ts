@@ -16,7 +16,6 @@ export interface AdMobConfig {
   appId: string;
   bannerUnitId: string;
   rewardedUnitId: string;
-  secretSponsorKey: string;
 }
 
 export function getAdMobConfig(): AdMobConfig {
@@ -31,7 +30,6 @@ export function getAdMobConfig(): AdMobConfig {
       appId: envAppId,
       bannerUnitId: envBannerId || GOOGLE_TEST_BANNER_ID,
       rewardedUnitId: envRewardedId || GOOGLE_TEST_REWARDED_ID,
-      secretSponsorKey: '',
     };
   }
 
@@ -49,7 +47,6 @@ export function getAdMobConfig(): AdMobConfig {
     appId,
     bannerUnitId,
     rewardedUnitId,
-    secretSponsorKey: localStorage.getItem('csl_secret_sponsor_key') || 'LAX_NGO_SECRET_SPONSOR_2026',
   };
 }
 

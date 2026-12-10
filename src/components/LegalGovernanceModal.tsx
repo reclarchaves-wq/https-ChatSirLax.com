@@ -18,14 +18,12 @@ export type GovernanceDocTab = 'owner' | 'privacy' | 'donations' | 'terms';
 interface LegalGovernanceModalProps {
   isOpen: boolean;
   initialTab?: GovernanceDocTab;
-  playStoreCleanMode?: boolean;
   onClose: () => void;
 }
 
 export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
   isOpen,
   initialTab = 'owner',
-  playStoreCleanMode = false,
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<GovernanceDocTab>(initialTab);
@@ -47,10 +45,10 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
             </div>
             <div>
               <h3 className="font-black text-base sm:text-lg font-['Fredoka',sans-serif]">
-                Official Ownership, Privacy &amp; Fund Governance
+                Non-Profit Charter, Privacy &amp; Stewardship
               </h3>
               <p className="text-xs text-amber-200">
-                Rightful Owner: <strong>{OFFICIAL_OWNER.fullName}</strong> &bull; {OFFICIAL_OWNER.country}
+                Founder &amp; Steward: <strong>{OFFICIAL_OWNER.fullName}</strong> &bull; {OFFICIAL_OWNER.country}
               </p>
             </div>
           </div>
@@ -86,7 +84,7 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
             }`}
           >
             <HeartHandshake size={14} />
-            <span>{playStoreCleanMode ? 'Stewardship' : 'Social Aid'}</span>
+            <span>Non-Profit</span>
           </button>
 
           <button
@@ -120,12 +118,13 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
             <div className="space-y-4">
               <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase tracking-wider">
-                  Non-Commercial Community Social Service
+                  Non-Profit Community Social Service
                 </div>
                 <p className="text-xs text-emerald-950 font-medium leading-relaxed">
                   <strong>{OFFICIAL_OWNER.initiativeType}:</strong> {OFFICIAL_OWNER.socialMission} Chat Sir Lax is
-                  <strong> not a commercial business</strong>—it charges ₱0 tuition, sells zero student data, and
-                  exists solely as a volunteer educational social service for Filipino and underserved learners.
+                  <strong> not a commercial storefront</strong>—it charges ₱0 tuition, has no in-app purchases or
+                  cash donation checkouts, sells zero student data, and operates solely as a free educational social
+                  service.
                 </p>
               </div>
 
@@ -170,12 +169,12 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
               <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-2">
                 <h4 className="font-black text-stone-900 flex items-center gap-1.5">
                   <Building2 size={16} className="text-amber-600" />
-                  Intellectual Property &amp; Non-Commercial Protection
+                  Intellectual Property &amp; Free Access Guarantee
                 </h4>
                 <p className="text-xs text-stone-600">
-                  All educational materials, outreach coordination, and official APK / Play Store publishing rights
-                  belong to <strong>{OFFICIAL_OWNER.fullName}</strong> as a community social service. No external
-                  reseller or third party is authorized to sell access or charge fees to students using Chat Sir Lax.
+                  All educational materials, outreach coordination, and official Google Play publishing rights belong to{' '}
+                  <strong>{OFFICIAL_OWNER.fullName}</strong> as a community social service. No external reseller or
+                  third party is authorized to sell access or charge fees to students using Chat Sir Lax.
                 </p>
               </div>
             </div>
@@ -183,18 +182,16 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
 
           {activeTab === 'donations' && (
             <div className="space-y-4">
-              {playStoreCleanMode && (
-                <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-1">
-                  <div className="font-black text-emerald-950 text-xs">
-                    Play Store Clean Mode Active (Store-Compliant Build)
-                  </div>
-                  <p className="text-xs text-emerald-900 leading-relaxed">
-                    In-app payment and donation checkout buttons are disabled in this build so Chat Sir Lax complies
-                    with Google Play &amp; App Store policies as a free educational social service app. Community
-                    volunteers and partners coordinate externally with {OFFICIAL_OWNER.fullName} via email.
-                  </p>
+              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-1">
+                <div className="font-black text-emerald-950 text-xs">
+                  100% Non-Profit App — Zero In-App Payments or Donations
                 </div>
-              )}
+                <p className="text-xs text-emerald-900 leading-relaxed">
+                  Chat Sir Lax does not collect money, donations, subscriptions, or paid transactions inside the app.
+                  Community outreach drives and volunteer partnerships are coordinated offline by founder{' '}
+                  {OFFICIAL_OWNER.fullName}.
+                </p>
+              </div>
 
               <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-2">
                 <h4 className="font-black text-rose-950 flex items-center gap-1.5">
@@ -202,37 +199,32 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
                   Non-Commercial Social Service &amp; Stewardship Policy
                 </h4>
                 <p className="text-xs text-stone-700">{OFFICIAL_OWNER.policies.conflictOfInterest}</p>
-                {!playStoreCleanMode && (
-                  <p className="text-xs text-stone-600 font-semibold">
-                    {OFFICIAL_OWNER.fundAllocation.ownerAdminCapNote}
-                  </p>
-                )}
               </div>
 
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2">
                 <h4 className="font-black text-stone-900 flex items-center gap-1.5">
                   <CheckCircle2 size={16} className="text-emerald-600" />
-                  How Community Outreach &amp; Student Aid Are Coordinated
+                  How Free Access &amp; Community Outreach Operate
                 </h4>
                 <ul className="list-disc pl-5 space-y-1.5 text-xs text-stone-700">
                   <li>
-                    <strong>Direct Founder Coordination:</strong> Community volunteers, teachers, and school drives
-                    coordinate directly with founder {OFFICIAL_OWNER.fullName} (
+                    <strong>Free Core Education Always:</strong> Homework tutoring, voice explanations, study packs, and
+                    DIY guides remain 100% free for every learner with zero paywalls.
+                  </li>
+                  <li>
+                    <strong>Optional Ad Support:</strong> Non-intrusive Google AdMob (Android) and Google AdSense (Web)
+                    ads help cover AI tutoring server hosting costs so learners never pay.
+                  </li>
+                  <li>
+                    <strong>Community Outreach Coordination:</strong> Schools, barangay coordinators, or families seeking
+                    local volunteer outreach may email {OFFICIAL_OWNER.fullName} directly at{' '}
                     <a
                       href={`mailto:${OFFICIAL_OWNER.email}?subject=Chat%20Sir%20Lax%20-%20Community%20Outreach`}
                       className="text-amber-800 font-bold underline"
                     >
                       {OFFICIAL_OWNER.email}
                     </a>
-                    ).
-                  </li>
-                  <li>
-                    <strong>Free Core Education Always:</strong> Homework tutoring, voice explanations, study packs, and
-                    DIY guides remain 100% free for every learner with zero subscriptions or paywalls.
-                  </li>
-                  <li>
-                    <strong>Student Verification:</strong> Meal assistance requests are reviewed confidentially with local
-                    schools, barangays, or verified community coordinators before outreach fulfillment.
+                    .
                   </li>
                 </ul>
               </div>
@@ -253,42 +245,48 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
                 Updated {OFFICIAL_OWNER.effectiveDate}
               </p>
 
-              <div className="space-y-2 bg-stone-50 p-4 rounded-2xl border border-stone-200">
+              <div className="space-y-2.5 bg-stone-50 p-4 rounded-2xl border border-stone-200">
                 <p>
-                  <strong>1. Student &amp; Child Safety First:</strong> Chat Sir Lax is built for Grade 1–6 pupils and
-                  college youth. We do not require account sign-ups or sell student personal data to third parties.
+                  <strong>1. Student &amp; Child Safety First:</strong> Chat Sir Lax is built for K–12 pupils and
+                  college youth. We never sell student personal data to third parties, and signing in is completely
+                  optional—all offline study packs and AI homework chat work without creating an account.
                 </p>
                 <p>
-                  <strong>2. Local Storage &amp; Offline Mode:</strong> Homework chat history, Daily Study Streaks,
-                  badges, downloaded study packs, and accessibility settings are stored locally on your own device so the
-                  app works offline with zero mobile data.
+                  <strong>2. Optional Student Profile &amp; Chat Memory (Firebase):</strong> If you choose to sign in
+                  with Google under the Register tab, we store your chosen display name, email, grade level, course
+                  track, optional school/learning goal, and saved chat messages privately under your own account UID so
+                  your study preferences sync across devices.
                 </p>
                 <p>
-                  <strong>3. Voice &amp; AI Questions:</strong> When online, typed or spoken homework questions are sent
-                  to our server solely to generate a simple educational explanation. Voice recognition runs via your
-                  device browser speech engine and audio recordings are not permanently stored.
+                  <strong>3. Local Storage &amp; Offline Mode:</strong> Daily Study Streaks, badges, downloaded study
+                  packs, and accessibility settings are stored locally on your own device so the app works offline with
+                  zero mobile data.
                 </p>
                 <p>
-                  <strong>4. Meal Assistance Requests:</strong> Any details voluntarily entered into the confidential food
-                  assistance form are used solely to coordinate student meal support. Parents or students may request
-                  deletion or help anytime at{' '}
+                  <strong>4. Microphone &amp; Voice Input (RECORD_AUDIO):</strong> Microphone access is requested only
+                  when you tap the voice button to speak a homework question. Speech recognition runs through your
+                  device&apos;s speech engine; raw audio recordings are not stored or uploaded by us. Typed/transcribed
+                  questions are sent over HTTPS solely to generate an educational explanation.
+                </p>
+                <p>
+                  <strong>5. Google AdMob &amp; AdSense Disclosures:</strong> To keep AI tutoring free, Android builds
+                  may display ads served by <strong>Google AdMob</strong> (which may access the device Advertising ID in
+                  accordance with Google Play policies) and web pages may display ads served by{' '}
+                  <strong>Google AdSense</strong>. You can opt out or reset ad personalization anytime in your Android
+                  device settings or at{' '}
+                  <span className="font-semibold">adssettings.google.com</span>.
+                </p>
+                <p>
+                  <strong>6. Account &amp; Data Deletion:</strong> Signed-in students can permanently delete their
+                  chat history, profile data, and login account anytime inside the app under{' '}
+                  <strong>My Profile &rarr; Delete Account &amp; Data</strong>, or request manual deletion by emailing{' '}
                   <a
-                    href={`mailto:${OFFICIAL_OWNER.email}?subject=Chat%20Sir%20Lax%20-%20Privacy%20Request`}
+                    href={`mailto:${OFFICIAL_OWNER.email}?subject=Chat%20Sir%20Lax%20-%20Account%20and%20Data%20Deletion%20Request`}
                     className="text-amber-700 font-bold underline"
                   >
                     {OFFICIAL_OWNER.email}
                   </a>
                   .
-                </p>
-                <p>
-                  <strong>5. Third-Party Advertising &amp; Google AdSense Cookies:</strong> To keep Chat Sir Lax
-                  free and help fund Filipino student aid, web pages may display ads served by{' '}
-                  <strong>Google AdSense</strong> and Android builds may use <strong>Google AdMob</strong>. Third-party
-                  vendors, including Google, use cookies to serve ads based on a visitor&apos;s prior visits to this
-                  site or other websites. Google&apos;s use of advertising cookies enables it and its partners to serve
-                  relevant ads; visitors can opt out of personalized advertising anytime through{' '}
-                  <span className="font-semibold">Google Ads Settings (adssettings.google.com)</span> or{' '}
-                  <span className="font-semibold">aboutads.info</span>.
                 </p>
               </div>
             </div>
@@ -297,13 +295,13 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
           {activeTab === 'terms' && (
             <div className="space-y-3 text-xs text-stone-700">
               <h4 className="font-black text-base text-stone-900 font-['Fredoka',sans-serif]">
-                Terms of Use &amp; Community Social Service Mission
+                Terms of Use &amp; Non-Profit Social Service Charter
               </h4>
               <div className="space-y-2 bg-stone-50 p-4 rounded-2xl border border-stone-200">
                 <p>
                   <strong>1. Non-Commercial Free Educational Access:</strong> Chat Sir Lax is provided free of charge
-                  by <strong>{OFFICIAL_OWNER.fullName}</strong> as a community social service initiative—not a
-                  commercial service—to empower underserved pupils and college scholars.
+                  by <strong>{OFFICIAL_OWNER.fullName}</strong> as a non-profit community social service initiative—never
+                  charging fees, offering paid upgrades, or collecting in-app donations.
                 </p>
                 <p>
                   <strong>2. Responsible AI Guidance:</strong> Explanations are designed for learning and study support.
@@ -311,9 +309,8 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
                   crafts.
                 </p>
                 <p>
-                  <strong>3. Authorized Outreach Stewardship:</strong> Only the founder ({OFFICIAL_OWNER.fullName}) may
-                  coordinate official community outreach, ad sustainability units, or verified store releases for Chat
-                  Sir Lax.
+                  <strong>3. Authorized Publishing &amp; Outreach:</strong> Official Google Play releases and community
+                  outreach coordination for Chat Sir Lax are managed solely by founder {OFFICIAL_OWNER.fullName}.
                 </p>
               </div>
             </div>

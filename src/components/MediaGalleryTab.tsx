@@ -226,7 +226,7 @@ export const MediaGalleryTab: React.FC = () => {
                     <div className="text-center p-6 text-white">
                       <Play size={48} className="mx-auto text-amber-400 mb-2" />
                       <p className="font-bold">Community Video Tutorial</p>
-                      <p className="text-xs text-stone-400">Offline video cached on APK</p>
+                      <p className="text-xs text-stone-400">Offline video cached on device</p>
                     </div>
                   )}
                 </div>

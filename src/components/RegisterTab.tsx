@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { User, signInWithPopup, signOut } from 'firebase/auth';
+import { User, deleteUser, reauthenticateWithPopup, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 import {
   clearStudentMessages,
+  deleteStudentProfileAndMessages,
   saveStudentProfile,
 } from '../services/studentProfileService';
 import {
@@ -56,6 +57,8 @@ export const RegisterTab: React.FC<RegisterTabProps> = ({
   const [saving, setSaving] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -178,6 +181,43 @@ export const RegisterTab: React.FC<RegisterTabProps> = ({
       });
     } finally {
       setClearing(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!authUser) return;
+    setDeletingAccount(true);
+    setStatusMessage(null);
+    try {
+      await deleteStudentProfileAndMessages(authUser.uid);
+      try {
+        await deleteUser(authUser);
+      } catch (authErr: any) {
+        if (authErr?.code === 'auth/requires-recent-login') {
+          await reauthenticateWithPopup(authUser, googleProvider);
+          await deleteUser(authUser);
+        } else {
+          throw authErr;
+        }
+      }
+      setConfirmDeleteAccount(false);
+      setStatusMessage({
+        type: 'success',
+        text: 'Your account, student profile, and saved chat history have been permanently deleted.',
+      });
+    } catch (err: any) {
+      let friendly = err?.message || 'Unable to delete account right now. Please sign out and sign back in, then try again.';
+      if (typeof friendly === 'string' && friendly.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(friendly);
+          if (parsed?.error) friendly = parsed.error;
+        } catch {
+          // keep original
+        }
+      }
+      setStatusMessage({ type: 'error', text: friendly });
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -492,6 +532,44 @@ export const RegisterTab: React.FC<RegisterTabProps> = ({
               )}
             </div>
           </form>
+
+          {/* Account & Data Deletion (Play Store Policy Compliance) */}
+          <div className="pt-4 border-t border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs text-stone-600">
+              <div className="font-bold text-stone-800">Account &amp; Privacy Control</div>
+              <p className="text-[11px] text-stone-500">
+                You may permanently delete your student registration, saved chat memory, and login account anytime.
+              </p>
+            </div>
+            {confirmDeleteAccount ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-bold text-rose-700">Delete account &amp; all data?</span>
+                <button
+                  type="button"
+                  onClick={handleDeleteAccount}
+                  disabled={deletingAccount}
+                  className="bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold px-3 py-1.5 rounded-lg cursor-pointer"
+                >
+                  {deletingAccount ? 'Deleting...' : 'Confirm Delete'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteAccount(false)}
+                  className="bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-3 py-1.5 rounded-lg cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteAccount(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 hover:text-white bg-rose-50 hover:bg-rose-600 border border-rose-200 px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0"
+              >
+                <Trash2 size={14} /> Delete Account &amp; Data
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

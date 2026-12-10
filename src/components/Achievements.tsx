@@ -12,16 +12,8 @@ import {
   Lock,
   Sparkles,
   BookOpen,
-  UtensilsCrossed,
-  Volume2,
-  VolumeX,
-  Share2,
   Printer,
   ChevronRight,
-  TrendingUp,
-  Download,
-  ShieldCheck,
-  Heart,
   Plus,
   Flame,
   Calendar,
@@ -34,9 +26,7 @@ interface AchievementsProps {
   onNavigateToTab: (tabKey: any) => void;
   onSolveHomeworkQuick: () => void;
   onSimulateNextDay: () => void;
-  onSponsorMealQuick: (count: number) => void;
   onWatchAdQuick: () => void;
-  playStoreCleanMode?: boolean;
 }
 
 export const Achievements: React.FC<AchievementsProps> = ({
@@ -46,9 +36,7 @@ export const Achievements: React.FC<AchievementsProps> = ({
   onNavigateToTab,
   onSolveHomeworkQuick,
   onSimulateNextDay,
-  onSponsorMealQuick,
   onWatchAdQuick,
-  playStoreCleanMode = false,
 }) => {
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   const [selectedBadgeForDetail, setSelectedBadgeForDetail] = useState<AchievementBadge | null>(null);
@@ -111,58 +99,58 @@ export const Achievements: React.FC<AchievementsProps> = ({
       tag: '25 Homeworks Solved',
     },
 
-    // Feeding & Social Impact Milestones
+    // Community Support Milestones
     {
       id: 'feed-1',
       title: 'Kind Heart Supporter',
       category: 'feeding',
-      description: 'Sponsor or watch 1 ad to provide your first hot arroz caldo with egg to a hungry student.',
-      icon: '🍲',
+      description: 'Support free educational access once by watching a quick community support ad.',
+      icon: '💛',
       target: 1,
       current: userStats.mealsSponsored,
       unlocked: userStats.mealsSponsored >= 1,
       tier: 'bronze',
-      rewardMotto: 'A warm meal warms the soul. You nourished a student who was studying hungry.',
-      tag: '1 Meal Provided',
+      rewardMotto: 'Thank you for keeping Chat Sir Lax free for pupils and struggling college scholars.',
+      tag: '1 Support View',
     },
     {
       id: 'feed-10',
       title: 'Community Sustainer',
       category: 'feeding',
-      description: 'Provide 10 hot, nutritious meals to early grade pupils and college youth.',
+      description: 'Reach 10 community support actions helping keep free AI tutoring online.',
       icon: '👼',
       target: 10,
       current: userStats.mealsSponsored,
       unlocked: userStats.mealsSponsored >= 10,
       tier: 'silver',
-      rewardMotto: '10 stomachs filled! You are a true guardian angel for our community pantry.',
-      tag: '10 Meals Provided',
+      rewardMotto: '10 milestones reached! You are helping keep free study access alive for every learner.',
+      tag: '10 Support Milestones',
     },
     {
       id: 'feed-50',
-      title: 'Dorm & Pantry Pillar',
+      title: 'Study Hub Pillar',
       category: 'feeding',
-      description: 'Provide 50 meals for working college youth surviving midterms and night shifts.',
+      description: 'Reach 50 community support views sustaining free access for working students.',
       icon: '🎓',
       target: 50,
       current: userStats.mealsSponsored,
       unlocked: userStats.mealsSponsored >= 50,
       tier: 'gold',
-      rewardMotto: 'College youth will never have to choose between tuition and food because of you!',
-      tag: '50 Meals Provided',
+      rewardMotto: 'Your steady participation keeps free tutoring available to learners everywhere!',
+      tag: '50 Support Milestones',
     },
     {
       id: 'feed-100',
-      title: 'Centennial Hope Patron',
+      title: 'Centennial Hope Champion',
       category: 'feeding',
-      description: 'Major community milestone: Sponsor 100 hot meals for students and pupils!',
+      description: 'Major community milestone: Reach 100 free-education support views!',
       icon: '👑',
       target: 100,
       current: userStats.mealsSponsored,
       unlocked: userStats.mealsSponsored >= 100,
       tier: 'platinum',
-      rewardMotto: 'A legendary social impact hero! 100 students fed through your generosity and support!',
-      tag: '100 Meals Sponsored',
+      rewardMotto: 'A true champion of free community education! 100 support milestones achieved!',
+      tag: '100 Support Milestones',
     },
 
     // Offline & Voice Milestones
@@ -342,8 +330,8 @@ export const Achievements: React.FC<AchievementsProps> = ({
               Achievements &amp; Honor Badges
             </h2>
             <p className="mt-2 text-stone-800 text-xs sm:text-base font-medium leading-relaxed">
-              Every homework solved and every bowl of food provided brings us one step closer to breaking poverty.
-              Celebrate your learning milestones, earn badges from Sir Lax, and inspire your community!
+              Every homework solved and every community milestone brings us closer to breaking educational barriers.
+              Celebrate your learning progress, earn badges from Sir Lax, and inspire your community!
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -467,10 +455,10 @@ export const Achievements: React.FC<AchievementsProps> = ({
               <button
                 onClick={onSimulateNextDay}
                 className="flex-1 text-xs font-bold text-orange-800 hover:text-orange-950 bg-orange-100 hover:bg-orange-200 px-3 py-1.5 rounded-xl border border-orange-200 transition flex items-center justify-center gap-1 cursor-pointer"
-                title="Simulate opening tomorrow and solving 1 problem to test the 3-day consecutive badge"
+                title="Practice streak progress by adding a study day"
               >
                 <Plus size={13} />
-                <span>Next Day + Solve</span>
+                <span>Practice Day (+1)</span>
               </button>
 
               {threeDayBadge.unlocked ? (
@@ -579,7 +567,7 @@ export const Achievements: React.FC<AchievementsProps> = ({
                 className="text-xs font-bold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-xl border border-amber-200 transition flex items-center gap-1 cursor-pointer"
               >
                 <Plus size={13} />
-                <span>Simulate Solve (+1)</span>
+                <span>Practice Solve (+1)</span>
               </button>
 
               {userStats.homeworksSolved >= 10 ? (
@@ -603,7 +591,7 @@ export const Achievements: React.FC<AchievementsProps> = ({
           </div>
         </div>
 
-        {/* 100 Meals Sponsored Spotlight */}
+        {/* 100 Community Support Milestones Spotlight */}
         <div className="bg-white rounded-3xl border-2 border-rose-300 p-5 shadow-xs relative overflow-hidden flex flex-col justify-between">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -615,10 +603,10 @@ export const Achievements: React.FC<AchievementsProps> = ({
                   Featured Community Milestone
                 </span>
                 <h3 className="text-lg font-black text-stone-900 font-['Fredoka',sans-serif] mt-0.5">
-                  100 Meals Sponsored Badge
+                  100 Free-Education Support Badge
                 </h3>
                 <p className="text-xs text-stone-600">
-                  Sponsor 100 hot arroz caldo meals via ad views or direct community pantry aid.
+                  Help sustain free AI tutoring access for students across 100 community support views.
                 </p>
               </div>
             </div>
@@ -636,7 +624,7 @@ export const Achievements: React.FC<AchievementsProps> = ({
 
           <div className="mt-4 pt-3 border-t border-stone-100">
             <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-              <span className="text-stone-700">Progress to 100 Meals:</span>
+              <span className="text-stone-700">Progress to 100 Milestones:</span>
               <span className="text-rose-700">
                 {Math.min(userStats.mealsSponsored, 100)} / 100 ({Math.min(100, Math.round((userStats.mealsSponsored / 100) * 100))}%)
               </span>
@@ -653,20 +641,11 @@ export const Achievements: React.FC<AchievementsProps> = ({
                 <button
                   onClick={onWatchAdQuick}
                   className="text-xs font-bold text-rose-700 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-xl border border-rose-200 transition flex items-center gap-1 cursor-pointer"
-                  title="Watch 1 ad unit to feed a student"
+                  title="Watch 1 support ad to keep Chat Sir Lax free"
                 >
                   <Sparkles size={12} />
-                  <span>Watch Ad (+1)</span>
+                  <span>Support Free AI (+1)</span>
                 </button>
-                {!playStoreCleanMode && (
-                  <button
-                    onClick={() => onSponsorMealQuick(10)}
-                    className="text-xs font-bold text-stone-600 hover:text-stone-800 bg-stone-100 px-2 py-1.5 rounded-xl transition cursor-pointer"
-                    title="Sponsor 10 meals"
-                  >
-                    +10 Meals
-                  </button>
-                )}
               </div>
 
               {userStats.mealsSponsored >= 100 ? (
@@ -682,7 +661,7 @@ export const Achievements: React.FC<AchievementsProps> = ({
                   onClick={() => onNavigateToTab('feeding')}
                   className="text-xs font-bold text-stone-600 hover:text-stone-900 flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Feeding Hub</span>
+                  <span>Outreach Hub</span>
                   <ChevronRight size={13} />
                 </button>
               )}
@@ -698,7 +677,7 @@ export const Achievements: React.FC<AchievementsProps> = ({
             { id: 'all', label: `All Badges (${totalCount})` },
             { id: 'streak', label: '🔥 Streaks (3)' },
             { id: 'homework', label: '📚 Homework (4)' },
-            { id: 'feeding', label: '🍲 Feeding & Impact (4)' },
+            { id: 'feeding', label: '💛 Community Support (4)' },
             { id: 'offline', label: '📲 Offline & Voice (4)' },
             { id: 'unlocked', label: `✨ Unlocked (${unlockedCount})` },
           ].map((tab) => (
@@ -836,12 +815,12 @@ export const Achievements: React.FC<AchievementsProps> = ({
             {/* Certificate Body */}
             <div className="py-6 text-center space-y-4">
               <div className="text-3xl font-black text-amber-700 font-['Fredoka',sans-serif] underline decoration-amber-300">
-                Diligent Scholar &amp; Community Benefactor
+                Diligent Scholar &amp; Community Champion
               </div>
 
               <p className="text-xs sm:text-sm text-stone-700 max-w-lg mx-auto leading-relaxed">
                 For outstanding perseverance in solving homework, learning step-by-step in clear English,
-                and supporting community feeding programs for hungry students and struggling college youth.
+                and helping keep free community education alive for pupils and college youth.
               </p>
 
               {/* Metrics Grid */}
@@ -852,7 +831,7 @@ export const Achievements: React.FC<AchievementsProps> = ({
                 </div>
                 <div>
                   <div className="font-black text-rose-600 text-lg">{userStats.mealsSponsored}</div>
-                  <div className="text-stone-500 text-[10px]">Meals Sponsored</div>
+                  <div className="text-stone-500 text-[10px]">Community Support</div>
                 </div>
                 <div>
                   <div className="font-black text-purple-700 text-lg">{unlockedCount} / {totalCount}</div>

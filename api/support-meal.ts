@@ -39,7 +39,7 @@ export default function handler(req: any, res: any) {
 
   return res.status(200).json({
     success: true,
-    message: `Salamat! You provided ${count} hot, healthy meal(s) for a student!`,
+    message: 'Salamat! Your support helps keep free education online for Filipino students.',
     donor: donorName || 'Kind Community Supporter',
   });
 }
