@@ -1,4 +1,4 @@
-package com.chatsirlax.app;
+package org.chatsirlax.tutor;
 
 import com.getcapacitor.BridgeActivity;
 

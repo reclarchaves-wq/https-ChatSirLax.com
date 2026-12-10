@@ -7,7 +7,7 @@ export const OFFICIAL_OWNER = {
   email: 'reclarchaves@gmail.com',
   country: 'Philippines',
   appName: 'Chat Sir Lax - Simple AI Tutor & Community Hope',
-  packageId: 'com.chatsirlax.app',
+  packageId: 'org.chatsirlax.tutor',
   effectiveDate: 'November 25, 2026',
   policies: {
     conflictOfInterest:

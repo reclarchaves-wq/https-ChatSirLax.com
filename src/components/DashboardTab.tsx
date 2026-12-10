@@ -242,10 +242,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               <Monitor size={13} className="text-indigo-600" />
               Desktop Web Active: <strong>{usage.breakdown.desktopWeb}</strong>
             </span>
-            <span className="inline-flex items-center gap-1 bg-stone-100 px-2.5 py-1 rounded-lg font-semibold">
-              <Smartphone size={13} className="text-emerald-600" />
-              Android App Active: <strong>{usage.breakdown.androidApk}</strong>
-            </span>
           </div>
         )}
       </div>

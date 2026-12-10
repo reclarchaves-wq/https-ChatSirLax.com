@@ -2,7 +2,6 @@ import React from 'react';
 import { CommunityStats } from '../types';
 import { OFFICIAL_OWNER } from '../config/ownerConfig';
 import { GovernanceDocTab } from './LegalGovernanceModal';
-import { isNativeAdMobAvailable } from '../services/admobService';
 import {
   PlayCircle,
   ShieldCheck,
@@ -28,8 +27,6 @@ export const AdUnitsTab: React.FC<AdUnitsTabProps> = ({
   onTestContinueChatAd,
   onOpenGovernance,
 }) => {
-  const isNative = isNativeAdMobAvailable();
-
   return (
     <div className="max-w-5xl mx-auto py-4 px-3 sm:px-4 space-y-6">
       {/* Hero */}
@@ -41,7 +38,7 @@ export const AdUnitsTab: React.FC<AdUnitsTabProps> = ({
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white">
               <Smartphone size={12} />
-              {isNative ? 'Android App (Google AdMob)' : 'Web App (Google AdSense)'}
+              Web &amp; PWA App (Google AdSense)
             </span>
           </div>
 
@@ -111,7 +108,7 @@ export const AdUnitsTab: React.FC<AdUnitsTabProps> = ({
               Keeps AI Tutor Online 24/7
             </div>
             <p className="text-xs text-stone-500 mt-1">
-              Non-intrusive AdMob and AdSense placements help pay cloud hosting and AI API costs.
+              Non-intrusive Google AdSense placements help pay cloud hosting and AI API costs.
             </p>
           </div>
 

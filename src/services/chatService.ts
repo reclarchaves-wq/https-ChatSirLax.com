@@ -1,7 +1,6 @@
 import { ChatMessage, EducationCourseTrack, GradeLevel, LanguageMode, ModeType, StudentProfile } from '../types';
 
 const CLOUD_RUN_API_URL = 'https://ais-pre-zny3pqynnj3ze7qcc35dln-843808826475.asia-east1.run.app';
-const VERCEL_API_URL = 'https://https-chat-sir-lax-com.vercel.app';
 
 function normalizeApiBaseUrl(raw?: string): string {
   if (!raw) return '';
@@ -21,7 +20,7 @@ export function getApiBaseUrl(): string {
       window.location.protocol === 'capacitor:' ||
       !!(window as any).Capacitor?.isNativePlatform?.();
     if (isCapacitor) {
-      return CLOUD_RUN_API_URL || VERCEL_API_URL;
+      return CLOUD_RUN_API_URL;
     }
   }
   return '';

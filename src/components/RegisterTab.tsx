@@ -533,7 +533,7 @@ export const RegisterTab: React.FC<RegisterTabProps> = ({
             </div>
           </form>
 
-          {/* Account & Data Deletion (Play Store Policy Compliance) */}
+          {/* Account & Data Deletion */}
           <div className="pt-4 border-t border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-stone-600">
               <div className="font-bold text-stone-800">Account &amp; Privacy Control</div>

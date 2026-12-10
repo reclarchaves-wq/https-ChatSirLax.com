@@ -1,13 +1,11 @@
 {
-	"appId": "com.chatsirlax.app",
+	"appId": "org.chatsirlax.tutor",
 	"appName": "Chat Sir Lax",
 	"webDir": "dist",
 	"server": {
-		"androidScheme": "https",
-		"cleartext": true
+		"androidScheme": "https"
 	},
 	"android": {
-		"allowMixedContent": true,
 		"backgroundColor": "#fef3c7"
 	}
 }

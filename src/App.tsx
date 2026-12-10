@@ -36,7 +36,6 @@ import {
   subscribeStudentProfile,
 } from './services/studentProfileService';
 import { checkServerHealth, getApiBaseUrl } from './services/chatService';
-import { showNativeBannerAd, showNativeRewardedAd } from './services/admobService';
 import { syncAdSenseAccount } from './services/adsenseService';
 import { pingLiveUsage } from './services/usageService';
 import { SpeechService } from './services/speechService';
@@ -207,9 +206,8 @@ export default function App() {
     }
   }, []);
 
-  // Activate AdMob native banner (APK) and AdSense web verification/Auto Ads (browser)
+  // Activate AdSense web verification/Auto Ads (browser)
   useEffect(() => {
-    showNativeBannerAd().catch(() => {});
     syncAdSenseAccount().catch(() => {});
 
     const handleAdsUpdated = () => {
@@ -417,26 +415,12 @@ export default function App() {
     }
   };
 
-  const handleWatchOrRewardedAd = async () => {
-    const nativeResult = await showNativeRewardedAd();
-    if (nativeResult.supported) {
-      if (nativeResult.rewarded) {
-        handleWatchAdReward('ad-watch');
-      }
-      return;
-    }
+  const handleWatchOrRewardedAd = () => {
     setRewardedAdPurpose('feed');
     setIsRewardedAdModalOpen(true);
   };
 
-  const triggerContinueChatAd = async () => {
-    const nativeResult = await showNativeRewardedAd();
-    if (nativeResult.supported) {
-      if (nativeResult.rewarded) {
-        handleWatchAdReward('chat-ad-gate');
-      }
-      return;
-    }
+  const triggerContinueChatAd = () => {
     setRewardedAdPurpose('continue-chat');
     setIsRewardedAdModalOpen(true);
   };

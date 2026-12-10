@@ -172,7 +172,7 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
                   Intellectual Property &amp; Free Access Guarantee
                 </h4>
                 <p className="text-xs text-stone-600">
-                  All educational materials, outreach coordination, and official Google Play publishing rights belong to{' '}
+                  All educational materials, outreach coordination, and official releases belong to{' '}
                   <strong>{OFFICIAL_OWNER.fullName}</strong> as a community social service. No external reseller or
                   third party is authorized to sell access or charge fees to students using Chat Sir Lax.
                 </p>
@@ -212,8 +212,8 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
                     DIY guides remain 100% free for every learner with zero paywalls.
                   </li>
                   <li>
-                    <strong>Optional Ad Support:</strong> Non-intrusive Google AdMob (Android) and Google AdSense (Web)
-                    ads help cover AI tutoring server hosting costs so learners never pay.
+                    <strong>Optional Ad Support:</strong> Non-intrusive Google AdSense web ads help cover AI tutoring
+                    server hosting costs so learners never pay.
                   </li>
                   <li>
                     <strong>Community Outreach Coordination:</strong> Schools, barangay coordinators, or families seeking
@@ -269,12 +269,9 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
                   questions are sent over HTTPS solely to generate an educational explanation.
                 </p>
                 <p>
-                  <strong>5. Google AdMob &amp; AdSense Disclosures:</strong> To keep AI tutoring free, Android builds
-                  may display ads served by <strong>Google AdMob</strong> (which may access the device Advertising ID in
-                  accordance with Google Play policies) and web pages may display ads served by{' '}
-                  <strong>Google AdSense</strong>. You can opt out or reset ad personalization anytime in your Android
-                  device settings or at{' '}
-                  <span className="font-semibold">adssettings.google.com</span>.
+                  <strong>5. Google AdSense Disclosures:</strong> To keep AI tutoring free, web pages may display
+                  optional ads served by <strong>Google AdSense</strong>. You can opt out or manage ad personalization
+                  anytime at <span className="font-semibold">adssettings.google.com</span>.
                 </p>
                 <p>
                   <strong>6. Account &amp; Data Deletion:</strong> Signed-in students can permanently delete their
@@ -309,8 +306,8 @@ export const LegalGovernanceModal: React.FC<LegalGovernanceModalProps> = ({
                   crafts.
                 </p>
                 <p>
-                  <strong>3. Authorized Publishing &amp; Outreach:</strong> Official Google Play releases and community
-                  outreach coordination for Chat Sir Lax are managed solely by founder {OFFICIAL_OWNER.fullName}.
+                  <strong>3. Authorized Publishing &amp; Outreach:</strong> Official releases and community outreach
+                  coordination for Chat Sir Lax are managed solely by founder {OFFICIAL_OWNER.fullName}.
                 </p>
               </div>
             </div>
