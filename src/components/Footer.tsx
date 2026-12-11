@@ -2,13 +2,21 @@ import React from 'react';
 import { SIR_LAX_AVATAR } from '../data/mockData';
 import { OFFICIAL_OWNER } from '../config/ownerConfig';
 import { GovernanceDocTab } from './LegalGovernanceModal';
-import { ShieldCheck, UserCheck, Mail, Lock, Scale, FileText } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, UserCheck, Mail, Lock, Scale, FileText } from 'lucide-react';
 
 interface FooterProps {
   onOpenGovernance: (tab: GovernanceDocTab) => void;
+  isFounder?: boolean;
+  founderAlertCount?: number;
+  onOpenFounderConsole?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onOpenGovernance }) => {
+export const Footer: React.FC<FooterProps> = ({
+  onOpenGovernance,
+  isFounder = false,
+  founderAlertCount = 0,
+  onOpenFounderConsole,
+}) => {
   return (
     <footer className="bg-stone-900 text-stone-300 border-t-4 border-amber-500 pt-10 pb-20 px-4 mt-12">
       <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
@@ -103,6 +111,17 @@ export const Footer: React.FC<FooterProps> = ({ onOpenGovernance }) => {
               >
                 <FileText size={11} className="text-sky-400" /> Terms
               </button>
+              {onOpenFounderConsole && (
+                <button
+                  onClick={onOpenFounderConsole}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-[11px] font-semibold text-amber-300 transition cursor-pointer"
+                >
+                  <ShieldAlert size={11} className="text-rose-400" />
+                  {isFounder
+                    ? `Founder Console${founderAlertCount > 0 ? ` (${founderAlertCount})` : ''}`
+                    : 'Founder Login'}
+                </button>
+              )}
             </div>
           </div>
         </div>

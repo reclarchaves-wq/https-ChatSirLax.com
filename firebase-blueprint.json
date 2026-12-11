@@ -116,6 +116,123 @@
         }
       },
       "required": ["uid", "sender", "text", "timestampLabel", "createdAt"]
+    },
+    "DistressAlert": {
+      "title": "DistressAlert",
+      "description": "Confidential learner distress signal (hunger, danger, or urgent financial hardship) triaged by the founder.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the student who submitted or triggered the distress alert."
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name of the learner."
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Verified email address so the founder can reply directly."
+        },
+        "gradeLevel": {
+          "type": "string",
+          "enum": ["grade-1", "grade-4", "junior-high", "senior-high", "college", "unknown"],
+          "description": "Learner education level."
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Optional school or barangay/university context."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["hunger", "danger", "financial", "mixed"],
+          "description": "Primary distress category detected."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium"],
+          "description": "Triage urgency level."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["chat-auto", "direct-help-form"],
+          "description": "Whether captured from a flagged chat turn or submitted directly via the urgent help form."
+        },
+        "messageText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Exact distress message text from the learner."
+        },
+        "matchedSignals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Comma-separated summary of matched distress indicators."
+        },
+        "locationHint": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 150,
+          "description": "Optional city, barangay, or campus location shared by the learner."
+        },
+        "contactHint": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Optional phone/messenger contact shared by the learner for outreach follow-up."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "in-progress", "resolved", "archived"],
+          "description": "Outreach triage status."
+        },
+        "founderNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Private action plan and follow-up notes recorded by the founder."
+        },
+        "resolvedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Email of the founder/admin who updated or resolved the alert."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the distress alert was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest alert update."
+        }
+      },
+      "required": [
+        "uid",
+        "studentName",
+        "studentEmail",
+        "gradeLevel",
+        "category",
+        "severity",
+        "source",
+        "messageText",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -126,6 +243,10 @@
     "/users/{userId}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/ChatHistoryMessage" },
       "description": "Private chat memory subcollection belonging to userId."
+    },
+    "/distressAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/DistressAlert" },
+      "description": "Confidential distress alerts (hunger, danger, unusual financial hardship) readable only by the verified founder or the submitting learner."
     }
   }
 }

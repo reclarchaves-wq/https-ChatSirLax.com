@@ -217,6 +217,22 @@ export async function clearStudentMessages(uid: string): Promise<void> {
 
 export async function deleteStudentProfileAndMessages(uid: string): Promise<void> {
   await clearStudentMessages(uid);
+
+  const alertsPath = 'distressAlerts';
+  const alertsQ = query(collection(db, alertsPath), where('uid', '==', uid));
+  try {
+    const alertSnap = await getDocs(alertsQ);
+    if (!alertSnap.empty) {
+      const batch = writeBatch(db);
+      alertSnap.docs.forEach((docSnap) => {
+        batch.delete(docSnap.ref);
+      });
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, alertsPath);
+  }
+
   const path = `users/${uid}`;
   const docRef = doc(db, 'users', uid);
   try {

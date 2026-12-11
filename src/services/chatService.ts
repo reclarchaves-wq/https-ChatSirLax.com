@@ -1,4 +1,5 @@
 import { ChatMessage, EducationCourseTrack, GradeLevel, LanguageMode, ModeType, StudentProfile } from '../types';
+import { detectDistressSignal, DistressSignalResult } from '../../lib/distressDetector';
 
 const CLOUD_RUN_API_URL = 'https://ais-pre-zny3pqynnj3ze7qcc35dln-843808826475.asia-east1.run.app';
 
@@ -115,7 +116,7 @@ export async function sendChatMessage(
   history: ChatMessage[],
   courseTrack: EducationCourseTrack = 'all-subjects',
   studentProfile?: Partial<StudentProfile> | null
-): Promise<{ text: string; source: 'ai' | 'chatgpt' }> {
+): Promise<{ text: string; source: 'ai' | 'chatgpt'; distressSignal: DistressSignalResult }> {
   const primaryBase = getApiBaseUrl();
   const endpoints = [`${primaryBase}/api/chat`];
 
@@ -195,6 +196,7 @@ export async function sendChatMessage(
       return {
         text: attempt.data.reply,
         source: attempt.data.source === 'chatgpt' ? 'chatgpt' : 'ai',
+        distressSignal: attempt.data.distressSignal || detectDistressSignal(message),
       };
     } catch (err: any) {
       if (err?.name === 'AbortError') {

@@ -1,4 +1,5 @@
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { detectDistressSignal, DistressSignalResult } from './distressDetector';
 
 export const COURSE_TRACK_LABELS: Record<string, string> = {
   'all-subjects': 'All Educational Subjects (Elementary, Junior High, Senior High & All College Courses)',
@@ -78,7 +79,10 @@ export function createGeminiClient(apiKey?: string): GoogleGenAI | null {
   }
 }
 
-export function buildTutorSystemPrompt(payload: ChatRequestPayload): string {
+export function buildTutorSystemPrompt(
+  payload: ChatRequestPayload,
+  distressSignal?: DistressSignalResult
+): string {
   const { mode = 'homework', gradeLevel = 'grade-1', courseTrack = 'all-subjects', language = 'simple-english' } = payload;
 
   const languageInstruction =
@@ -131,17 +135,27 @@ export function buildTutorSystemPrompt(payload: ChatRequestPayload): string {
       ? `\n8. Registered Student Memory (ALWAYS remember and personalize replies for this returning student):\n   - ${studentMemoryLines.join('\n   - ')}\n   - Greet or encourage them naturally by name when helpful, and tailor examples to their goal.`
       : '';
 
+  const signal = distressSignal ?? detectDistressSignal(payload.message);
+  const distressBlock = signal.detected
+    ? `\n9. URGENT STUDENT CARE & DISTRESS RESPONSE (Detected: ${signal.category.toUpperCase()} / ${signal.severity.toUpperCase()}):
+   - The learner may be experiencing real-world hunger, physical danger, or an unusual financial emergency.
+   - Do NOT brush this aside as off-topic. Respond first with deep warmth, empathy, and respect.
+   - Let them know gently that Chat Sir Lax has flagged an alert so Founder Reclar D. Chaves (reclarchaves@gmail.com) can review it and look for ways to help (reminding them to use the Help / Founder Alert button or sign in if they have not yet).
+   - If the situation involves danger, abuse, disaster, or self-harm, immediately encourage reaching a trusted adult, teacher, or barangay/police desk, and share emergency hotlines: Philippine Emergency 911, DSWD Crisis Line (02) 8931-8101 / 1343, and NCMH Crisis Hotline 1553 / 0917-899-8727.
+   - If they also asked a school question, briefly help with it gently without overwhelming them.`
+    : '';
+
   return `You are "Sir Lax", a beloved, deeply knowledgeable, patient educator and academic mentor ("EDUCATION IS THE KEY FOR CHANGE!").
 You help learners from Elementary (Grades 1–6), Junior High School (Grades 7–10), and Senior High School (Grades 11–12: STEM, ABM, HUMSS, TVL) all the way through ALL College & University courses (Mathematics, Calculus, Statistics, Physics, Chemistry, Biology, Engineering, Architecture, Computer Science & Programming, Nursing & Health Sciences, Accountancy & Finance, Business & Economics, Education, Law, Humanities, Social Sciences, and Thesis/Research).
 
 Rules:
-1. Scope: Answer ALL legitimate educational, academic, homework, exam-review, coding, lab, and college course questions across every subject and major thoroughly and accurately. If a prompt is unrelated to learning or education, warmly steer the conversation back to study topics.
+1. Scope: Answer ALL legitimate educational, academic, homework, exam-review, coding, lab, and college course questions across every subject and major thoroughly and accurately. If a prompt is unrelated to learning or education (and not a student in distress), warmly steer the conversation back to study topics.
 2. ${levelInstruction}
 3. Selected Focus Area: ${courseContext}. (Still answer accurately even if the question spans another academic course!)
 4. ${languageInstruction}
 5. ${modeInstruction}
 6. Formatting & Length: Keep answers clear, concise, and fast to read (~120–260 words) using numbered steps, short bullet points, bold key terms, and readable math/code symbols (+, −, ×, ÷, =, ^, or code blocks). Do NOT use raw LaTeX syntax like $$...$$ or \\text{}.
-7. Encouragement: Be supportive and respectful—supportive & playful for elementary kids, respectful & motivating for college youth.${memoryBlock}`;
+7. Encouragement: Be supportive and respectful—supportive & playful for elementary kids, respectful & motivating for college youth.${memoryBlock}${distressBlock}`;
 }
 
 function formatReadableGeminiError(err: any): { message: string; statusCode: number } {
@@ -363,10 +377,11 @@ export async function warmGeminiConnection(genAI: GoogleGenAI | null): Promise<b
 export async function generateTutorReply(
   genAI: GoogleGenAI | null,
   payload: ChatRequestPayload
-): Promise<{ reply: string; source: 'ai' | 'chatgpt' }> {
+): Promise<{ reply: string; source: 'ai' | 'chatgpt'; distressSignal: DistressSignalResult }> {
   const { message, history, gradeLevel, mode } = payload;
 
-  const systemPrompt = buildTutorSystemPrompt(payload);
+  const distressSignal = detectDistressSignal(message);
+  const systemPrompt = buildTutorSystemPrompt(payload, distressSignal);
   const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
 
   if (Array.isArray(history) && history.length > 0) {
@@ -426,7 +441,7 @@ export async function generateTutorReply(
           );
           modelCooldownUntil.delete(model);
           markGeminiWarm();
-          return { reply, source: 'ai' };
+          return { reply, source: 'ai', distressSignal };
         } catch (err: any) {
           lastError = err;
           setModelCooldown(model, err);
@@ -456,7 +471,7 @@ export async function generateTutorReply(
   // Optional automatic failover to ChatGPT (OpenAI) if OPENAI_API_KEY is configured
   const openAiReply = await callOpenAiFailover(systemPrompt, contents);
   if (openAiReply) {
-    return { reply: openAiReply, source: 'chatgpt' };
+    return { reply: openAiReply, source: 'chatgpt', distressSignal };
   }
 
   const formatted = formatReadableGeminiError(lastError);

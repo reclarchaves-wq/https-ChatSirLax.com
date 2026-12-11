@@ -14,6 +14,7 @@ import { FeedingTab } from './components/FeedingTab';
 import { MediaGalleryTab } from './components/MediaGalleryTab';
 import { DashboardTab } from './components/DashboardTab';
 import { AdUnitsTab } from './components/AdUnitsTab';
+import { FounderConsoleTab } from './components/FounderConsoleTab';
 import { Achievements } from './components/Achievements';
 import { RewardedAdModal } from './components/RewardedAdModal';
 import { InstallModal } from './components/InstallModal';
@@ -24,6 +25,7 @@ import { INITIAL_COMMUNITY_STATS, INITIAL_OFFLINE_PACKS } from './data/mockData'
 import {
   ChatMessage,
   CommunityStats,
+  DistressAlert,
   LanguageMode,
   OfflineStudyPack,
   StudentProfile,
@@ -35,6 +37,10 @@ import {
   subscribeStudentMessages,
   subscribeStudentProfile,
 } from './services/studentProfileService';
+import {
+  isFounderUser,
+  subscribeFounderDistressAlerts,
+} from './services/distressService';
 import { checkServerHealth, getApiBaseUrl } from './services/chatService';
 import { syncAdSenseAccount } from './services/adsenseService';
 import { pingLiveUsage } from './services/usageService';
@@ -56,6 +62,7 @@ const VALID_TABS: TabKey[] = [
   'dashboard',
   'achievements',
   'monetization',
+  'founder-admin',
 ];
 
 export default function App() {
@@ -80,6 +87,15 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [studentProfile, setStudentProfile] = useState<StudentProfile | null>(null);
   const [savedMessages, setSavedMessages] = useState<ChatMessage[]>([]);
+
+  // Founder Distress Triage state (only active when founder reclarchaves@gmail.com signs in)
+  const [founderAlerts, setFounderAlerts] = useState<DistressAlert[]>([]);
+  const [founderAlertsLoading, setFounderAlertsLoading] = useState<boolean>(false);
+  const [founderAlertsError, setFounderAlertsError] = useState<string | null>(null);
+  const isFounder = isFounderUser(authUser);
+  const activeDistressCount = founderAlerts.filter(
+    (a) => a.status === 'new' || a.status === 'in-progress'
+  ).length;
 
   // Stats state
   const [stats, setStats] = useState<CommunityStats>(() => {
@@ -256,6 +272,32 @@ export default function App() {
       unsubMessages();
     };
   }, [authUser]);
+
+  // Real-time Distress Alerts subscription for Verified Founder only
+  useEffect(() => {
+    if (authLoading || !isFounder || !authUser) {
+      setFounderAlerts([]);
+      setFounderAlertsLoading(false);
+      setFounderAlertsError(null);
+      return;
+    }
+
+    setFounderAlertsLoading(true);
+    setFounderAlertsError(null);
+    const unsubscribe = subscribeFounderDistressAlerts(
+      authUser,
+      (items) => {
+        setFounderAlerts(items);
+        setFounderAlertsLoading(false);
+      },
+      (err) => {
+        setFounderAlertsError(err.message);
+        setFounderAlertsLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [authLoading, isFounder, authUser?.uid]);
 
   // Keep online status alert at all times via live heartbeat + browser events
   useEffect(() => {
@@ -568,7 +610,28 @@ export default function App() {
         downloadedCount={downloadedCount}
         unlockedBadgesCount={unlockedBadgesCount}
         studentName={studentProfile?.displayName || authUser?.displayName || undefined}
+        isFounder={isFounder}
+        founderAlertCount={activeDistressCount}
       />
+
+      {/* Founder Live Distress Alert Strip */}
+      {isFounder && activeDistressCount > 0 && activeTab !== 'founder-admin' && (
+        <div className="bg-rose-700 text-white px-4 py-2 text-xs sm:text-sm font-bold shadow-sm">
+          <div className="max-w-7xl mx-auto w-full flex items-center justify-between gap-3">
+            <span>
+              Urgent Founder Alert: {activeDistressCount} active student distress case
+              {activeDistressCount === 1 ? '' : 's'} (hunger, danger, or financial crisis) waiting for review.
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveTab('founder-admin')}
+              className="bg-white text-rose-900 px-3 py-1 rounded-lg text-xs font-black hover:bg-rose-50 transition cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Open Founder Inbox
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Streak Celebration Banner */}
       {streakCelebrationMessage && (
@@ -676,13 +739,29 @@ export default function App() {
             onOpenGovernance={handleOpenGovernance}
           />
         )}
+
+        {activeTab === 'founder-admin' && (
+          <FounderConsoleTab
+            authUser={authUser}
+            authLoading={authLoading}
+            alerts={founderAlerts}
+            alertsLoading={founderAlertsLoading}
+            alertsError={founderAlertsError}
+            onClearAlertsError={() => setFounderAlertsError(null)}
+          />
+        )}
       </main>
 
       {/* Non-intrusive Bottom Banner Ad & AdMob Unit */}
       <BottomBannerAd onWatchAd={handleWatchOrRewardedAd} />
 
       {/* Footer */}
-      <Footer onOpenGovernance={handleOpenGovernance} />
+      <Footer
+        onOpenGovernance={handleOpenGovernance}
+        isFounder={isFounder}
+        founderAlertCount={activeDistressCount}
+        onOpenFounderConsole={() => setActiveTab('founder-admin')}
+      />
 
       {/* Modals */}
       <RewardedAdModal

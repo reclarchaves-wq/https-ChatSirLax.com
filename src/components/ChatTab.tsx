@@ -1,14 +1,23 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import type { User } from 'firebase/auth';
+import { signInWithPopup, User } from 'firebase/auth';
+import { auth, googleProvider } from '../firebase';
 import { SIR_LAX_AVATAR } from '../data/mockData';
 import {
   ChatMessage,
+  DistressCategory,
+  DistressSeverity,
   EducationCourseTrack,
   GradeLevel,
   LanguageMode,
   ModeType,
   StudentProfile,
 } from '../types';
+import { detectDistressSignal, DistressSignalResult } from '../../lib/distressDetector';
+import {
+  createDistressAlert,
+  FOUNDER_EMAIL,
+  supplementStudentAlertDetails,
+} from '../services/distressService';
 import { sendChatMessage } from '../services/chatService';
 import {
   clearStudentMessages,
@@ -35,6 +44,11 @@ import {
   UserCheck,
   Trash2,
   WifiOff,
+  HeartHandshake,
+  ShieldAlert,
+  Mail,
+  LogIn,
+  X,
 } from 'lucide-react';
 
 interface ChatTabProps {
@@ -98,6 +112,29 @@ export const ChatTab: React.FC<ChatTabProps> = ({
   const [isListening, setIsListening] = useState(false);
   const [activeSpeechId, setActiveSpeechId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const [distressBanner, setDistressBanner] = useState<{
+    category: DistressCategory;
+    severity: DistressSeverity;
+    messageText: string;
+    matchedSignals: string;
+    alertId: string | null;
+    savedToFounder: boolean;
+    requiresSignIn: boolean;
+    isSubmitting: boolean;
+    locationHint: string;
+    contactHint: string;
+    detailsSaved: boolean;
+    errorMsg: string | null;
+  } | null>(null);
+
+  const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
+  const [helpCategory, setHelpCategory] = useState<DistressCategory>('hunger');
+  const [helpMessage, setHelpMessage] = useState('');
+  const [helpLocation, setHelpLocation] = useState('');
+  const [helpContact, setHelpContact] = useState('');
+  const [helpSubmitting, setHelpSubmitting] = useState(false);
+  const [helpError, setHelpError] = useState<string | null>(null);
 
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -227,6 +264,82 @@ export const ChatTab: React.FC<ChatTabProps> = ({
       }
     }
 
+    const clientSignal = detectDistressSignal(text);
+    let loggedDistressInTurn = false;
+
+    const triggerDistressHandling = async (signal: DistressSignalResult) => {
+      if (!signal.detected || loggedDistressInTurn) return;
+      loggedDistressInTurn = true;
+
+      if (authUser && authUser.emailVerified) {
+        setDistressBanner({
+          category: signal.category,
+          severity: signal.severity,
+          messageText: text,
+          matchedSignals: signal.matchedSignals,
+          alertId: null,
+          savedToFounder: false,
+          requiresSignIn: false,
+          isSubmitting: true,
+          locationHint: '',
+          contactHint: '',
+          detailsSaved: false,
+          errorMsg: null,
+        });
+        try {
+          const alertId = await createDistressAlert(authUser, {
+            studentName: studentProfile?.displayName || authUser.displayName || undefined,
+            gradeLevel: studentProfile?.gradeLevel || gradeLevel,
+            schoolName: studentProfile?.schoolName,
+            category: signal.category,
+            severity: signal.severity,
+            source: 'chat-auto',
+            messageText: text,
+            matchedSignals: signal.matchedSignals,
+          });
+          setDistressBanner((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  alertId,
+                  savedToFounder: true,
+                  isSubmitting: false,
+                }
+              : prev
+          );
+        } catch (err: any) {
+          setDistressBanner((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  isSubmitting: false,
+                  errorMsg: err?.message || 'Unable to log distress alert automatically.',
+                }
+              : prev
+          );
+        }
+      } else {
+        setDistressBanner({
+          category: signal.category,
+          severity: signal.severity,
+          messageText: text,
+          matchedSignals: signal.matchedSignals,
+          alertId: null,
+          savedToFounder: false,
+          requiresSignIn: true,
+          isSubmitting: false,
+          locationHint: '',
+          contactHint: '',
+          detailsSaved: false,
+          errorMsg: null,
+        });
+      }
+    };
+
+    if (clientSignal.detected) {
+      triggerDistressHandling(clientSignal).catch(() => {});
+    }
+
     try {
       const response = await sendChatMessage(
         text,
@@ -237,6 +350,10 @@ export const ChatTab: React.FC<ChatTabProps> = ({
         courseTrack,
         studentProfile
       );
+
+      if (response.distressSignal?.detected && !loggedDistressInTurn) {
+        triggerDistressHandling(response.distressSignal).catch(() => {});
+      }
 
       const botTimestamp = new Date().toLocaleTimeString([], {
         hour: '2-digit',
@@ -433,6 +550,19 @@ export const ChatTab: React.FC<ChatTabProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setHelpError(null);
+              setIsHelpModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0"
+            title="Report hunger, safety danger, or financial crisis to the Founder"
+          >
+            <HeartHandshake size={12} />
+            <span>Urgent Help</span>
+          </button>
+
           {authUser ? (
             <>
               <button
@@ -761,6 +891,169 @@ export const ChatTab: React.FC<ChatTabProps> = ({
         </div>
       )}
 
+      {/* Compassionate Distress Care Banner */}
+      {distressBanner && (
+        <div
+          className={`shrink-0 border-t px-3 sm:px-4 py-2.5 text-xs space-y-2 ${
+            distressBanner.category === 'danger' || distressBanner.severity === 'critical'
+              ? 'bg-rose-50 border-rose-300 text-rose-950'
+              : 'bg-amber-50 border-amber-300 text-amber-950'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <ShieldAlert size={16} className="text-rose-700 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold">
+                  {distressBanner.savedToFounder
+                    ? 'Urgent Care Alert Sent to Founder Reclar D. Chaves'
+                    : distressBanner.isSubmitting
+                    ? 'Sending confidential alert to Founder...'
+                    : 'You are not alone — Sir Lax wants to help connect you with the Founder'}
+                </p>
+                <p className="text-[11px] leading-relaxed">
+                  {distressBanner.savedToFounder
+                    ? 'Your message about hunger, safety, or severe financial hardship was shared privately with Founder Reclar D. Chaves so we can look for ways to help.'
+                    : 'Sign in with Google in one tap to send this alert privately to the Founder Console, or email the Founder directly.'}
+                </p>
+                {(distressBanner.category === 'danger' || distressBanner.severity === 'critical') && (
+                  <p className="text-[11px] font-bold text-rose-800">
+                    Emergency Hotlines (PH): 911 &bull; DSWD 1343 / (02) 8931-8101 &bull; NCMH Crisis 1553 / 0917-899-8727
+                  </p>
+                )}
+                {distressBanner.errorMsg && (
+                  <p className="text-[11px] font-semibold text-rose-700">{distressBanner.errorMsg}</p>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setDistressBanner(null)}
+              className="text-stone-500 hover:text-stone-800 p-0.5 cursor-pointer"
+              aria-label="Dismiss care notice"
+            >
+              <X size={15} />
+            </button>
+          </div>
+
+          {distressBanner.requiresSignIn && (
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <button
+                type="button"
+                disabled={distressBanner.isSubmitting}
+                onClick={async () => {
+                  setDistressBanner((prev) => (prev ? { ...prev, isSubmitting: true, errorMsg: null } : prev));
+                  try {
+                    const cred = await signInWithPopup(auth, googleProvider);
+                    const signedUser = cred.user;
+                    const alertId = await createDistressAlert(signedUser, {
+                      studentName: signedUser.displayName || undefined,
+                      gradeLevel,
+                      category: distressBanner.category,
+                      severity: distressBanner.severity,
+                      source: 'chat-auto',
+                      messageText: distressBanner.messageText,
+                      matchedSignals: distressBanner.matchedSignals,
+                    });
+                    setDistressBanner((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            alertId,
+                            savedToFounder: true,
+                            requiresSignIn: false,
+                            isSubmitting: false,
+                          }
+                        : prev
+                    );
+                  } catch (err: any) {
+                    setDistressBanner((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            isSubmitting: false,
+                            errorMsg: err?.message || 'Unable to sign in right now.',
+                          }
+                        : prev
+                    );
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold px-3 py-1.5 rounded-xl text-[11px] cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <LogIn size={12} />
+                <span>Sign in with Google &amp; Alert Founder</span>
+              </button>
+
+              <a
+                href={`mailto:${FOUNDER_EMAIL}?subject=${encodeURIComponent(
+                  'Urgent Help Request — Chat Sir Lax'
+                )}&body=${encodeURIComponent(distressBanner.messageText)}`}
+                className="inline-flex items-center gap-1.5 bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 font-bold px-3 py-1.5 rounded-xl text-[11px] whitespace-nowrap shrink-0"
+              >
+                <Mail size={12} />
+                <span>Email {FOUNDER_EMAIL}</span>
+              </a>
+            </div>
+          )}
+
+          {distressBanner.savedToFounder && distressBanner.alertId && !distressBanner.detailsSaved && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!distressBanner.alertId) return;
+                if (!distressBanner.locationHint.trim() && !distressBanner.contactHint.trim()) return;
+                try {
+                  await supplementStudentAlertDetails(distressBanner.alertId, {
+                    locationHint: distressBanner.locationHint,
+                    contactHint: distressBanner.contactHint,
+                  });
+                  setDistressBanner((prev) => (prev ? { ...prev, detailsSaved: true } : prev));
+                } catch (err: any) {
+                  setDistressBanner((prev) =>
+                    prev ? { ...prev, errorMsg: err?.message || 'Unable to save contact hint.' } : prev
+                  );
+                }
+              }}
+              className="flex flex-wrap items-center gap-1.5 pt-0.5"
+            >
+              <input
+                type="text"
+                maxLength={150}
+                value={distressBanner.locationHint}
+                onChange={(e) =>
+                  setDistressBanner((prev) => (prev ? { ...prev, locationHint: e.target.value } : prev))
+                }
+                placeholder="Optional: Barangay / City"
+                className="bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-[11px] flex-1 min-w-[140px]"
+              />
+              <input
+                type="text"
+                maxLength={120}
+                value={distressBanner.contactHint}
+                onChange={(e) =>
+                  setDistressBanner((prev) => (prev ? { ...prev, contactHint: e.target.value } : prev))
+                }
+                placeholder="Optional: Mobile / Trusted adult contact"
+                className="bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-[11px] flex-1 min-w-[160px]"
+              />
+              <button
+                type="submit"
+                className="bg-stone-900 hover:bg-stone-800 text-white font-bold px-3 py-1 rounded-lg text-[11px] cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Share with Founder
+              </button>
+            </form>
+          )}
+
+          {distressBanner.detailsSaved && (
+            <p className="text-[11px] font-bold text-emerald-800">
+              Thank you — your location/contact note was added privately for Founder Reclar D. Chaves.
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Ad-to-Continue Prompt after every 2 Sir Lax replies */}
       {chatAdLocked && (
         <div className="shrink-0 bg-amber-100 border-t-2 border-amber-400 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
@@ -842,6 +1135,183 @@ export const ChatTab: React.FC<ChatTabProps> = ({
           </span>
         </div>
       </div>
+
+      {/* Direct Confidential Urgent Help Modal */}
+      {isHelpModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-xl border border-stone-200">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-black text-stone-900">
+                  Confidential Urgent Help to Founder
+                </h3>
+                <p className="text-xs text-stone-600 mt-0.5">
+                  Experiencing hunger, physical danger, or an unusual financial crisis? Send a private alert to{' '}
+                  <strong>Reclar D. Chaves</strong> so we can look for ways to help.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsHelpModalOpen(false)}
+                className="text-stone-400 hover:text-stone-700 p-1 cursor-pointer"
+                aria-label="Close Urgent Help form"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-[11px] text-rose-900">
+              <strong>Immediate Danger?</strong> Contact PH Emergency <strong>911</strong>, DSWD Crisis Line{' '}
+              <strong>1343 / (02) 8931-8101</strong>, or NCMH Crisis <strong>1553 / 0917-899-8727</strong>.
+            </div>
+
+            {helpError && (
+              <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-3 py-2 text-xs font-semibold">
+                {helpError}
+              </div>
+            )}
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const trimmedMsg = helpMessage.trim();
+                if (!trimmedMsg) return;
+                setHelpSubmitting(true);
+                setHelpError(null);
+
+                try {
+                  let activeUser = authUser;
+                  if (!activeUser) {
+                    const cred = await signInWithPopup(auth, googleProvider);
+                    activeUser = cred.user;
+                  }
+                  const alertId = await createDistressAlert(activeUser, {
+                    studentName: studentProfile?.displayName || activeUser.displayName || undefined,
+                    gradeLevel: studentProfile?.gradeLevel || gradeLevel,
+                    schoolName: studentProfile?.schoolName,
+                    category: helpCategory,
+                    severity: helpCategory === 'danger' ? 'critical' : 'high',
+                    source: 'direct-help-form',
+                    messageText: trimmedMsg,
+                    matchedSignals: 'direct urgent help submission',
+                    locationHint: helpLocation.trim(),
+                    contactHint: helpContact.trim(),
+                  });
+                  setDistressBanner({
+                    category: helpCategory,
+                    severity: helpCategory === 'danger' ? 'critical' : 'high',
+                    messageText: trimmedMsg,
+                    matchedSignals: 'direct urgent help submission',
+                    alertId,
+                    savedToFounder: true,
+                    requiresSignIn: false,
+                    isSubmitting: false,
+                    locationHint: helpLocation.trim(),
+                    contactHint: helpContact.trim(),
+                    detailsSaved: Boolean(helpLocation.trim() || helpContact.trim()),
+                    errorMsg: null,
+                  });
+                  setHelpMessage('');
+                  setHelpLocation('');
+                  setHelpContact('');
+                  setIsHelpModalOpen(false);
+                } catch (err: any) {
+                  setHelpError(err?.message || 'Unable to submit help request right now.');
+                } finally {
+                  setHelpSubmitting(false);
+                }
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div>
+                <label className="block font-bold text-stone-700 mb-1">What kind of urgent help do you need?</label>
+                <select
+                  value={helpCategory}
+                  onChange={(e) => setHelpCategory(e.target.value as DistressCategory)}
+                  className="w-full border border-stone-300 rounded-xl px-3 py-2 font-semibold bg-white"
+                >
+                  <option value="hunger">Hunger / Need Food or Rice</option>
+                  <option value="danger">Safety / Physical Danger or Emergency</option>
+                  <option value="financial">Unusual Financial Problem (Rent, Hospital, Tuition)</option>
+                  <option value="mixed">Multiple Urgent Problems</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-stone-700 mb-1">
+                  Tell the Founder what is happening <span className="text-rose-600">*</span>
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  maxLength={4000}
+                  value={helpMessage}
+                  onChange={(e) => setHelpMessage(e.target.value)}
+                  placeholder="Share clearly what happened and what help would make the biggest difference today..."
+                  className="w-full border border-stone-300 rounded-xl px-3 py-2"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-stone-700 mb-1">Barangay / City (Optional)</label>
+                  <input
+                    type="text"
+                    maxLength={150}
+                    value={helpLocation}
+                    onChange={(e) => setHelpLocation(e.target.value)}
+                    placeholder="Where are you located?"
+                    className="w-full border border-stone-300 rounded-xl px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-stone-700 mb-1">Contact / Trusted Adult (Optional)</label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={helpContact}
+                    onChange={(e) => setHelpContact(e.target.value)}
+                    placeholder="Phone or messenger handle"
+                    className="w-full border border-stone-300 rounded-xl px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <a
+                  href={`mailto:${FOUNDER_EMAIL}?subject=${encodeURIComponent(
+                    'Urgent Help Request — Chat Sir Lax'
+                  )}&body=${encodeURIComponent(helpMessage)}`}
+                  className="inline-flex items-center gap-1 text-stone-600 hover:text-stone-900 font-semibold underline"
+                >
+                  <Mail size={13} /> Or email {FOUNDER_EMAIL}
+                </a>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsHelpModalOpen(false)}
+                    className="bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold px-4 py-2 rounded-xl cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={helpSubmitting || !helpMessage.trim()}
+                    className="bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl cursor-pointer"
+                  >
+                    {helpSubmitting
+                      ? 'Sending...'
+                      : authUser
+                      ? 'Send Alert to Founder'
+                      : 'Sign In & Send Alert'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

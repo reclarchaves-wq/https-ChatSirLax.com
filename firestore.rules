@@ -26,6 +26,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isFounderAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'reclarchaves@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
     function isValidStudentProfile(data, userId) {
       return data.keys().hasAll([
           'uid',
@@ -86,6 +92,119 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidDistressAlertCreate(data) {
+      return data.keys().hasAll([
+          'uid',
+          'studentName',
+          'studentEmail',
+          'gradeLevel',
+          'category',
+          'severity',
+          'source',
+          'messageText',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'studentName',
+          'studentEmail',
+          'gradeLevel',
+          'schoolName',
+          'category',
+          'severity',
+          'source',
+          'messageText',
+          'matchedSignals',
+          'locationHint',
+          'contactHint',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.studentName is string
+        && data.studentName.size() >= 1
+        && data.studentName.size() <= 60
+        && data.studentEmail is string
+        && data.studentEmail.size() >= 3
+        && data.studentEmail.size() <= 120
+        && data.gradeLevel in ['grade-1', 'grade-4', 'junior-high', 'senior-high', 'college', 'unknown']
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 100))
+        && data.category in ['hunger', 'danger', 'financial', 'mixed']
+        && data.severity in ['critical', 'high', 'medium']
+        && data.source in ['chat-auto', 'direct-help-form']
+        && data.messageText is string
+        && data.messageText.size() >= 1
+        && data.messageText.size() <= 4000
+        && (!('matchedSignals' in data) || (data.matchedSignals is string && data.matchedSignals.size() <= 300))
+        && (!('locationHint' in data) || (data.locationHint is string && data.locationHint.size() <= 150))
+        && (!('contactHint' in data) || (data.contactHint is string && data.contactHint.size() <= 120))
+        && data.status == 'new'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDistressAlertUpdate(data) {
+      return data.keys().hasAll([
+          'uid',
+          'studentName',
+          'studentEmail',
+          'gradeLevel',
+          'category',
+          'severity',
+          'source',
+          'messageText',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'studentName',
+          'studentEmail',
+          'gradeLevel',
+          'schoolName',
+          'category',
+          'severity',
+          'source',
+          'messageText',
+          'matchedSignals',
+          'locationHint',
+          'contactHint',
+          'status',
+          'founderNotes',
+          'resolvedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.studentName is string
+        && data.studentName.size() >= 1
+        && data.studentName.size() <= 60
+        && data.studentEmail is string
+        && data.studentEmail.size() >= 3
+        && data.studentEmail.size() <= 120
+        && data.gradeLevel in ['grade-1', 'grade-4', 'junior-high', 'senior-high', 'college', 'unknown']
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 100))
+        && data.category in ['hunger', 'danger', 'financial', 'mixed']
+        && data.severity in ['critical', 'high', 'medium']
+        && data.source in ['chat-auto', 'direct-help-form']
+        && data.messageText is string
+        && data.messageText.size() >= 1
+        && data.messageText.size() <= 4000
+        && (!('matchedSignals' in data) || (data.matchedSignals is string && data.matchedSignals.size() <= 300))
+        && (!('locationHint' in data) || (data.locationHint is string && data.locationHint.size() <= 150))
+        && (!('contactHint' in data) || (data.contactHint is string && data.contactHint.size() <= 120))
+        && data.status in ['new', 'in-progress', 'resolved', 'archived']
+        && (!('founderNotes' in data) || (data.founderNotes is string && data.founderNotes.size() <= 1000))
+        && (!('resolvedBy' in data) || (data.resolvedBy is string && data.resolvedBy.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
       allow list: if isSignedIn() && existing().uid == request.auth.uid;
@@ -140,6 +259,61 @@ service cloud.firestore {
           && isOwner(userId)
           && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
       }
+    }
+
+    match /distressAlerts/{alertId} {
+      allow get: if isValidId(alertId)
+        && isSignedIn()
+        && (isFounderAdmin() || existing().uid == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (isFounderAdmin() || existing().uid == request.auth.uid);
+
+      allow create: if isValidId(alertId)
+        && isSignedIn()
+        && isValidDistressAlertCreate(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(alertId)
+        && isSignedIn()
+        && isValidDistressAlertUpdate(incoming())
+        && incoming().uid == existing().uid
+        && incoming().studentName == existing().studentName
+        && incoming().studentEmail == existing().studentEmail
+        && incoming().gradeLevel == existing().gradeLevel
+        && incoming().category == existing().category
+        && incoming().severity == existing().severity
+        && incoming().source == existing().source
+        && incoming().messageText == existing().messageText
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isFounderAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'founderNotes',
+              'resolvedBy',
+              'updatedAt'
+            ])
+          )
+          ||
+          (
+            isOwner(existing().uid)
+            && existing().status in ['new', 'in-progress']
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'locationHint',
+              'contactHint',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(alertId)
+        && isSignedIn()
+        && (isFounderAdmin() || existing().uid == request.auth.uid);
     }
   }
 }

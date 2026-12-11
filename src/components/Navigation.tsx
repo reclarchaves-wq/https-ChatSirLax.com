@@ -8,6 +8,7 @@ import {
   HeartHandshake,
   Trophy,
   UserCheck,
+  ShieldAlert,
 } from 'lucide-react';
 
 export type TabKey =
@@ -18,7 +19,8 @@ export type TabKey =
   | 'media'
   | 'dashboard'
   | 'achievements'
-  | 'monetization';
+  | 'monetization'
+  | 'founder-admin';
 
 interface NavigationProps {
   activeTab: TabKey;
@@ -26,6 +28,8 @@ interface NavigationProps {
   downloadedCount: number;
   unlockedBadgesCount?: number;
   studentName?: string;
+  isFounder?: boolean;
+  founderAlertCount?: number;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
@@ -34,6 +38,8 @@ export const Navigation: React.FC<NavigationProps> = ({
   downloadedCount,
   unlockedBadgesCount = 0,
   studentName,
+  isFounder = false,
+  founderAlertCount = 0,
 }) => {
   const firstName = studentName ? studentName.trim().split(/\s+/)[0] : '';
   const tabs = [
@@ -93,6 +99,17 @@ export const Navigation: React.FC<NavigationProps> = ({
       badge: 'Non-Profit',
       badgeColor: 'bg-emerald-600 text-white',
     },
+    ...(isFounder
+      ? [
+          {
+            id: 'founder-admin' as TabKey,
+            label: 'Founder Alerts',
+            icon: ShieldAlert,
+            badge: founderAlertCount > 0 ? `${founderAlertCount} Urgent` : 'Inbox',
+            badgeColor: founderAlertCount > 0 ? 'bg-rose-600 text-white' : 'bg-stone-800 text-white',
+          },
+        ]
+      : []),
   ];
 
   return (

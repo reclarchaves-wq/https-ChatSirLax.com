@@ -136,3 +136,29 @@ export interface AchievementBadge {
   tag: string;
 }
 
+export type DistressCategory = 'hunger' | 'danger' | 'financial' | 'mixed';
+export type DistressSeverity = 'critical' | 'high' | 'medium';
+export type DistressStatus = 'new' | 'in-progress' | 'resolved' | 'archived';
+export type DistressSource = 'chat-auto' | 'direct-help-form';
+
+export interface DistressAlert {
+  id: string;
+  uid: string;
+  studentName: string;
+  studentEmail: string;
+  gradeLevel: GradeLevel | 'unknown';
+  schoolName?: string;
+  category: DistressCategory;
+  severity: DistressSeverity;
+  source: DistressSource;
+  messageText: string;
+  matchedSignals?: string;
+  locationHint?: string;
+  contactHint?: string;
+  status: DistressStatus;
+  founderNotes?: string;
+  resolvedBy?: string;
+  createdAtMs: number;
+  createdAtLabel: string;
+  updatedAtLabel: string;
+}
