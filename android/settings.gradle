@@ -1,3 +1,77 @@
+import org.gradle.api.GradleException
+
+def rootProjectDir = settingsDir.parentFile
+def capacitorAndroidDir = new File(rootProjectDir, 'node_modules/@capacitor/android/capacitor')
+def cordovaVariablesFile = new File(settingsDir, 'capacitor-cordova-android-plugins/cordova.variables.gradle')
+def webAssetsDir = new File(settingsDir, 'app/src/main/assets/public')
+
+if (!capacitorAndroidDir.exists() || !cordovaVariablesFile.exists() || !webAssetsDir.exists()) {
+    def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+    def candidates = []
+
+    if (isWindows) {
+        def programFiles = System.getenv('ProgramFiles') ?: 'C:\\Program Files'
+        def localAppData = System.getenv('LOCALAPPDATA') ?: ''
+        candidates.addAll([
+            new File(programFiles, 'nodejs\\npm.cmd').absolutePath,
+            new File(localAppData, 'Programs\\nodejs\\npm.cmd').absolutePath,
+            'npm.cmd'
+        ])
+    } else {
+        def home = System.getProperty('user.home') ?: ''
+        def nvmDir = new File(home, '.nvm/versions/node')
+        if (nvmDir.exists() && nvmDir.isDirectory()) {
+            def versions = nvmDir.listFiles()?.sort { a, b -> b.name <=> a.name }
+            versions?.each { v ->
+                candidates.add(new File(v, 'bin/npm').absolutePath)
+            }
+        }
+        candidates.addAll([
+            '/opt/homebrew/bin/npm',
+            '/usr/local/bin/npm',
+            '/usr/bin/npm',
+            'npm'
+        ])
+    }
+
+    def resolvedNpm = candidates.find { cmd ->
+        if (cmd == 'npm' || cmd == 'npm.cmd') {
+            return true
+        }
+        return new File(cmd).exists()
+    }
+
+    def extraBin = (resolvedNpm && resolvedNpm != 'npm' && resolvedNpm != 'npm.cmd')
+        ? new File(resolvedNpm).parentFile.absolutePath
+        : ''
+
+    def command = isWindows
+        ? ['cmd', '/c', "${extraBin ? "\"${resolvedNpm}\"" : 'npm.cmd'} install && ${extraBin ? "\"${resolvedNpm}\"" : 'npm.cmd'} run build:android"]
+        : [
+            'sh',
+            '-c',
+            "export PATH=\"${extraBin ? extraBin + ':' : ''}/opt/homebrew/bin:/usr/local/bin:\$PATH\"; " +
+                "if ! command -v node >/dev/null 2>&1; then exit 127; fi; " +
+                "if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi && npm run build:android"
+          ]
+
+    println "[Chat Sir Lax] Syncing Node dependencies and Capacitor Android assets..."
+    def proc = new ProcessBuilder(command)
+        .directory(rootProjectDir)
+        .redirectErrorStream(true)
+        .start()
+    def output = proc.inputStream.getText('UTF-8')
+    def exitCode = proc.waitFor()
+
+    if (exitCode != 0 || !capacitorAndroidDir.exists()) {
+        throw new GradleException(
+            "Android Studio could not prepare Node/Capacitor dependencies (exit ${exitCode}).\n" +
+            "Please install Node.js 22+ (https://nodejs.org) and run 'npm install && npm run build:android' in ${rootProjectDir.absolutePath} before syncing Gradle.\n" +
+            "Output:\n${output}"
+        )
+    }
+}
+
 include ':app'
 include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
