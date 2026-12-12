@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MediaItem } from '../types';
-import { MOCK_GALLERY_ITEMS, SIR_LAX_AVATAR } from '../data/mockData';
+import { MOCK_GALLERY_ITEMS } from '../data/mockData';
+import { VisionVideoStudio } from './VisionVideoStudio';
 import {
   Play,
   Image as ImageIcon,
@@ -9,13 +10,11 @@ import {
   MapPin,
   Calendar,
   Sparkles,
-  Share2,
   Heart,
-  Volume2,
 } from 'lucide-react';
 
 export const MediaGalleryTab: React.FC = () => {
-  const [activeSubTab, setActiveSubTab] = useState<'video' | 'picture'>('picture');
+  const [activeSubTab, setActiveSubTab] = useState<'video' | 'picture'>('video');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [activeMediaModal, setActiveMediaModal] = useState<MediaItem | null>(null);
   const [likedItems, setLikedItems] = useState<Record<string, boolean>>({});
@@ -110,6 +109,9 @@ export const MediaGalleryTab: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {/* Featured 20s Kabacan Community Vision AI Video Studio */}
+      {activeSubTab === 'video' && <VisionVideoStudio />}
 
       {/* Grid of Media Items */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

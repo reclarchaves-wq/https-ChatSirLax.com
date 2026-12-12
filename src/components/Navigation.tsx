@@ -82,7 +82,7 @@ export const Navigation: React.FC<NavigationProps> = ({
       id: 'media' as TabKey,
       label: 'Videos & Pictures',
       icon: ImageIcon,
-      badge: 'Outreach',
+      badge: '20s AI Video',
       badgeColor: 'bg-amber-500 text-white',
     },
     {

@@ -10,6 +10,10 @@ import {
   generateTutorReply,
   warmGeminiConnection,
 } from './lib/tutorEngine';
+import {
+  generateCustomVisionScript,
+  generatePromoVoiceSegments,
+} from './lib/promoEngine';
 
 dotenv.config();
 
@@ -237,6 +241,39 @@ app.post('/api/chat', async (req, res) => {
     const status = typeof error?.statusCode === 'number' ? error.statusCode : 500;
     console.error('Error handling /api/chat:', error);
     return res.status(status).json({ error: error?.message || 'Internal server error' });
+  }
+});
+
+// Generate 20-second Sir Lax vision narration via Gemini TTS
+app.post('/api/promo-voice', async (req, res) => {
+  try {
+    const { introText, featuresText, outroText } = req.body || {};
+    if (
+      typeof introText !== 'string' ||
+      typeof featuresText !== 'string' ||
+      typeof outroText !== 'string'
+    ) {
+      return res.status(400).json({ error: 'introText, featuresText, and outroText are required.' });
+    }
+    const result = await generatePromoVoiceSegments({ introText, featuresText, outroText });
+    return res.json(result);
+  } catch (error: any) {
+    const status = typeof error?.statusCode === 'number' ? error.statusCode : 500;
+    console.error('Error handling /api/promo-voice:', error);
+    return res.status(status).json({ error: error?.message || 'Unable to generate promo voice.' });
+  }
+});
+
+// Customize 20-second vision script for Principal, Barangay, or OFW outreach
+app.post('/api/promo-script', async (req, res) => {
+  try {
+    const { audience, placeName, language } = req.body || {};
+    const script = await generateCustomVisionScript({ audience, placeName, language });
+    return res.json({ script });
+  } catch (error: any) {
+    const status = typeof error?.statusCode === 'number' ? error.statusCode : 500;
+    console.error('Error handling /api/promo-script:', error);
+    return res.status(status).json({ error: error?.message || 'Unable to customize promo script.' });
   }
 });
 
