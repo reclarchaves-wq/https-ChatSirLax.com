@@ -33,6 +33,8 @@ jobs:
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_ANDROID_APK_URL: ${{ vars.VITE_ANDROID_APK_URL || format('https://github.com/{0}/releases/latest/download/ChatSirLax.apk', github.repository) }}
+          VITE_ADMOB_BANNER_ID: ${{ vars.VITE_ADMOB_BANNER_ID }}
+          VITE_ADMOB_REWARDED_ID: ${{ vars.VITE_ADMOB_REWARDED_ID }}
         run: |
           if [ -f package-lock.json ]; then
             npm ci || npm install
@@ -64,6 +66,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
         run: |
           if [ "$HAS_RELEASE_KEYSTORE" = "true" ]; then
             ./gradlew assembleRelease bundleRelease

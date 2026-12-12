@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
-import { Sparkles, HeartHandshake, CheckCircle2 } from 'lucide-react';
+import { Sparkles, HeartHandshake, CheckCircle2, RefreshCw } from 'lucide-react';
+import {
+  isNativeAdMobPlatform,
+  prepareAndShowNativeRewardedAd,
+} from '../services/admobService';
 
 interface RewardedAdModalProps {
   isOpen: boolean;
@@ -15,43 +19,80 @@ export const RewardedAdModal: React.FC<RewardedAdModalProps> = ({
   onCompleted,
   purpose = 'feed',
 }) => {
+  const isNativeAndroid = isNativeAdMobPlatform();
   const [countdown, setCountdown] = useState(6);
   const [adFinished, setAdFinished] = useState(false);
+  const [nativeLoading, setNativeLoading] = useState(false);
+  const [fallbackNote, setFallbackNote] = useState<string | null>(null);
 
   const isContinueChat = purpose === 'continue-chat';
   const durationSeconds = isContinueChat ? 6 : 8;
+
+  const celebrateReward = () => {
+    try {
+      confetti({
+        particleCount: 90,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#f59e0b', '#10b981', '#ef4444', '#3b82f6'],
+      });
+    } catch (_) {}
+  };
 
   useEffect(() => {
     if (!isOpen) {
       setCountdown(durationSeconds);
       setAdFinished(false);
+      setNativeLoading(false);
+      setFallbackNote(null);
       return;
     }
 
-    setCountdown(durationSeconds);
+    let cancelled = false;
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    const startFallbackTimer = () => {
+      setCountdown(durationSeconds);
+      timer = setInterval(() => {
+        setCountdown((prev) => {
+          if (prev <= 1) {
+            if (timer) clearInterval(timer);
+            setAdFinished(true);
+            celebrateReward();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    };
+
     setAdFinished(false);
+    setFallbackNote(null);
 
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
+    if (isNativeAndroid) {
+      setNativeLoading(true);
+      prepareAndShowNativeRewardedAd().then((res) => {
+        if (cancelled) return;
+        setNativeLoading(false);
+        if (res.rewarded) {
           setAdFinished(true);
-          try {
-            confetti({
-              particleCount: 90,
-              spread: 70,
-              origin: { y: 0.6 },
-              colors: ['#f59e0b', '#10b981', '#ef4444', '#3b82f6'],
-            });
-          } catch (_) {}
-          return 0;
+          celebrateReward();
+        } else {
+          setFallbackNote(
+            res.error || 'Video ad was skipped or unavailable right now. Completing quick support timer...'
+          );
+          startFallbackTimer();
         }
-        return prev - 1;
       });
-    }, 1000);
+    } else {
+      startFallbackTimer();
+    }
 
-    return () => clearInterval(timer);
-  }, [isOpen, durationSeconds]);
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [isOpen, isNativeAndroid, durationSeconds]);
 
   if (!isOpen) return null;
 
@@ -78,6 +119,10 @@ export const RewardedAdModal: React.FC<RewardedAdModalProps> = ({
             >
               {isContinueChat ? 'Continue Chatting' : 'Done'} &times;
             </button>
+          ) : nativeLoading ? (
+            <span className="bg-black/40 px-2 py-0.5 rounded text-[11px]">
+              Loading AdMob...
+            </span>
           ) : (
             <span className="bg-black/40 px-2 py-0.5 rounded text-[11px]">
               {isContinueChat ? `Unlock in: ${countdown}s` : `Ready in: ${countdown}s`}
@@ -87,9 +132,23 @@ export const RewardedAdModal: React.FC<RewardedAdModalProps> = ({
 
         {/* Message */}
         <div className="p-6 text-center space-y-4">
-          {!adFinished ? (
+          {nativeLoading ? (
             <>
-              <div className="w-16 h-16 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto border border-amber-400/30 animate-pulse">
+              <div className="w-16 h-16 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto border border-amber-400/30">
+                <RefreshCw size={28} className="animate-spin" />
+              </div>
+              <div>
+                <h4 className="text-lg font-black font-['Fredoka',sans-serif]">
+                  Preparing Google AdMob Video...
+                </h4>
+                <p className="text-xs text-stone-300 mt-2 leading-relaxed">
+                  Watch this short sponsor video to keep Chat Sir Lax free and support our community mission.
+                </p>
+              </div>
+            </>
+          ) : !adFinished ? (
+            <>
+              <div className="w-16 h-16 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto border border-amber-400/30">
                 <HeartHandshake size={32} />
               </div>
 
@@ -103,7 +162,9 @@ export const RewardedAdModal: React.FC<RewardedAdModalProps> = ({
                     : 'Supporting Free AI Tutoring & Community Outreach'}
                 </h4>
                 <p className="text-xs text-stone-300 mt-2 leading-relaxed">
-                  {isContinueChat
+                  {fallbackNote
+                    ? fallbackNote
+                    : isContinueChat
                     ? 'This short break unlocks your next free Sir Lax AI study session while helping cover server hosting costs.'
                     : 'Thank you for supporting free access! Ad views help keep Chat Sir Lax online at zero cost to pupils and families.'}
                 </p>

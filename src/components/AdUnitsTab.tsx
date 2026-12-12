@@ -2,6 +2,7 @@ import React from 'react';
 import { CommunityStats } from '../types';
 import { OFFICIAL_OWNER } from '../config/ownerConfig';
 import { GovernanceDocTab } from './LegalGovernanceModal';
+import { getNativeAdMobConfig } from '../services/admobService';
 import {
   PlayCircle,
   ShieldCheck,
@@ -27,6 +28,8 @@ export const AdUnitsTab: React.FC<AdUnitsTabProps> = ({
   onTestContinueChatAd,
   onOpenGovernance,
 }) => {
+  const admobCfg = getNativeAdMobConfig();
+
   return (
     <div className="max-w-5xl mx-auto py-4 px-3 sm:px-4 space-y-6">
       {/* Hero */}
@@ -38,7 +41,11 @@ export const AdUnitsTab: React.FC<AdUnitsTabProps> = ({
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white">
               <Smartphone size={12} />
-              Web &amp; PWA App (Google AdSense)
+              {admobCfg.isNativeAndroid
+                ? admobCfg.usingTestBanner && admobCfg.usingTestRewarded
+                  ? 'Android AdMob SDK Wired (Test Units)'
+                  : 'Android AdMob SDK Active (Production)'
+                : 'Web AdSense + Android AdMob Ready'}
             </span>
           </div>
 

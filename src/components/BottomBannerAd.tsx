@@ -5,14 +5,23 @@ import {
   loadAdSenseScript,
   pushAdSenseUnit,
 } from '../services/adsenseService';
+import {
+  hideNativeBanner,
+  isNativeAdMobPlatform,
+  removeNativeBanner,
+  resumeNativeBanner,
+  showNativeBanner,
+} from '../services/admobService';
 
 interface BottomBannerAdProps {
   onWatchAd: () => void;
 }
 
 export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => {
+  const isNativeAndroid = isNativeAdMobPlatform();
   const [minimized, setMinimized] = useState(false);
   const [closed, setClosed] = useState(false);
+  const [nativeBannerVisible, setNativeBannerVisible] = useState(false);
   const [adsenseConfig, setAdsenseConfig] = useState(() => getAdSenseConfig());
   const [adsenseReady, setAdsenseReady] = useState(false);
   const [adsenseUnfilled, setAdsenseUnfilled] = useState(false);
@@ -29,8 +38,24 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
     return () => window.removeEventListener('csl-ads-updated', refresh);
   }, []);
 
+  // Native Android APK: show AdMob Adaptive Banner
   useEffect(() => {
-    if (!adsenseConfig.enabled) {
+    if (!isNativeAndroid) return;
+    let active = true;
+
+    showNativeBanner().then((shown) => {
+      if (active) setNativeBannerVisible(shown);
+    });
+
+    return () => {
+      active = false;
+      removeNativeBanner().catch(() => {});
+    };
+  }, [isNativeAndroid]);
+
+  // Web Browser / PWA: load Google AdSense banner
+  useEffect(() => {
+    if (isNativeAndroid || !adsenseConfig.enabled) {
       setAdsenseReady(false);
       setAdsenseUnfilled(false);
       return;
@@ -52,11 +77,11 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
     return () => {
       cancelled = true;
     };
-  }, [adsenseConfig.enabled, adsenseConfig.clientId, adsenseConfig.bannerSlotId]);
+  }, [isNativeAndroid, adsenseConfig.enabled, adsenseConfig.clientId, adsenseConfig.bannerSlotId]);
 
   useEffect(() => {
     const el = insRef.current;
-    if (!adsenseReady || !el) return;
+    if (isNativeAndroid || !adsenseReady || !el) return;
 
     const checkStatus = () => {
       const status = el.getAttribute('data-ad-status');
@@ -80,16 +105,43 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
       observer.disconnect();
       window.clearTimeout(fallbackTimer);
     };
-  }, [adsenseReady, adsenseConfig.clientId, adsenseConfig.bannerSlotId]);
+  }, [isNativeAndroid, adsenseReady, adsenseConfig.clientId, adsenseConfig.bannerSlotId]);
+
+  const handleMinimize = () => {
+    setMinimized(true);
+    if (isNativeAndroid) {
+      hideNativeBanner().catch(() => {});
+    }
+  };
+
+  const handleExpand = () => {
+    setMinimized(false);
+    if (isNativeAndroid) {
+      resumeNativeBanner().catch(() => {});
+    }
+  };
+
+  const handleClose = () => {
+    setClosed(true);
+    if (isNativeAndroid) {
+      removeNativeBanner().catch(() => {});
+      setNativeBannerVisible(false);
+    }
+  };
 
   if (closed) return null;
+
+  // On native Android when AdMob renders its own bottom overlay banner, keep clean bottom padding space
+  if (isNativeAndroid && nativeBannerVisible && !minimized) {
+    return <div className="h-[60px] shrink-0" aria-hidden="true" />;
+  }
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-20 pointer-events-none flex justify-center px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <div className="pointer-events-auto bg-stone-900/95 backdrop-blur-md text-white border-t sm:border border-amber-400/50 rounded-2xl shadow-xl max-w-2xl w-full p-2 sm:px-4 flex items-center justify-between gap-2 sm:gap-3">
         {!minimized ? (
           <>
-            {adsenseConfig.enabled && adsenseReady && !adsenseUnfilled ? (
+            {!isNativeAndroid && adsenseConfig.enabled && adsenseReady && !adsenseUnfilled ? (
               <div className="flex-1 min-w-0 overflow-hidden rounded-xl bg-stone-800/80 min-h-[50px] flex items-center justify-center">
                 <ins
                   ref={insRef}
@@ -103,12 +155,12 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
               </div>
             ) : (
               <div className="flex items-center gap-2.5 overflow-hidden">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
                 <div className="truncate">
                   <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-amber-300">
                     <span>FREE EDUCATION SUPPORT</span>
                     <span className="text-[9px] bg-emerald-900/90 text-emerald-200 px-1.5 py-0.2 rounded font-mono">
-                      NON-PROFIT
+                      {isNativeAndroid ? 'ADMOB' : 'NON-PROFIT'}
                     </span>
                   </div>
                   <p className="text-xs text-stone-200 truncate">
@@ -128,7 +180,7 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
               </button>
 
               <button
-                onClick={() => setMinimized(true)}
+                onClick={handleMinimize}
                 className="text-stone-400 hover:text-white p-1 cursor-pointer"
                 title="Minimize banner"
               >
@@ -136,7 +188,7 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
               </button>
 
               <button
-                onClick={() => setClosed(true)}
+                onClick={handleClose}
                 className="text-stone-400 hover:text-white p-1 cursor-pointer"
                 title="Close banner"
               >
@@ -150,7 +202,7 @@ export const BottomBannerAd: React.FC<BottomBannerAdProps> = ({ onWatchAd }) => 
               <Sparkles size={13} /> Free Education Support Active
             </span>
             <button
-              onClick={() => setMinimized(false)}
+              onClick={handleExpand}
               className="text-xs bg-stone-800 hover:bg-stone-700 text-stone-200 px-2 py-0.5 rounded cursor-pointer font-bold"
             >
               Expand
