@@ -138,35 +138,49 @@ async function synthesizeTtsClip(
 }
 
 const SIR_LAX_FOUNDER_VOICE_STYLE =
-  'Deep, calm, unhurried Filipino male teacher speaking softly and sincerely from the heart at a low, steady, reassuring pitch, with gentle brief pauses between phrases, warm Filipino-English cadence, zero robotic urgency.';
+  'Authentic native Filipino male teacher born and raised in Mindanao, Philippines, speaking in a genuine Philippine Tagalog and Philippine-English accent—never American or British. Pronounce Tagalog naturally with pure vowels (a, e, i, o, u), soft tapped r, crisp unaspirated p/t/k, and native Tagalog "ng" (as in "lahat ng bagay ay may paraan at may dahilan"). Warm, humble, calm, conversational paternal voice talking gently beside a student, with natural human breaths, soft emotional warmth, and unhurried pauses—never stiff or announcer-like.';
+
+function formatNaturalSpeechText(text: string, includeBreathTags: boolean): string {
+  const base = text
+    .replace(/[*#_~`]/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+    .replace(/\n{2,}/g, includeBreathTags ? ' <breath> ' : ' ... ')
+    .replace(/\n+/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!includeBreathTags) return base;
+
+  // Insert subtle natural breath pauses between longer sentences for human delivery
+  const sentences = base.split(/(?<=[.!?])\s+/);
+  return sentences
+    .map((s, idx) => (idx > 0 && idx % 2 === 0 ? `<breath> ${s}` : s))
+    .join(' ');
+}
 
 export async function synthesizeSirLaxSpeech(text: string): Promise<{
   audioBase64: string;
   mimeType: string;
   modelUsed: string;
 }> {
-  const formattedText = text
-    .replace(/[*#_~`]/g, '')
-    .replace(/https?:\/\/\S+/g, '')
-    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
-    .replace(/\n+/g, ' ... ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  if (!formattedText) {
+  const rawCheck = formatNaturalSpeechText(text, false);
+  if (!rawCheck) {
     throw new PromoApiError('Speech text is empty.', 400);
   }
 
-  const models: Array<'gemini-3.8-flash-lite-tts' | 'gemini-3.8-flash-tts'> = [
-    'gemini-3.8-flash-lite-tts',
+  // Flagship gemini-3.8-flash-tts supports Voice Design & <breath> for authentic non-robotic Filipino speech
+  const models: Array<'gemini-3.8-flash-tts' | 'gemini-3.8-flash-lite-tts'> = [
     'gemini-3.8-flash-tts',
+    'gemini-3.8-flash-lite-tts',
   ];
 
   let lastError: any = null;
   for (const model of models) {
     try {
+      const prepared = formatNaturalSpeechText(text, model === 'gemini-3.8-flash-tts');
       const audioBase64 = await synthesizeTtsClip(
-        formattedText,
+        prepared,
         SIR_LAX_FOUNDER_VOICE_STYLE,
         model,
         1500
@@ -200,23 +214,25 @@ export async function generatePromoVoiceSegments(input: {
   mimeType: string;
   modelUsed: string;
 }> {
-  const combinedScript = [input.introText, input.featuresText, input.outroText]
+  const combinedParts = [input.introText, input.featuresText, input.outroText]
     .map((s) => s.replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .join(' ... ');
+    .filter(Boolean);
 
-  const style =
-    'Deep, calm, unhurried Filipino male teacher speaking softly and sincerely from the heart at a steady 20-second community briefing pace with brief natural pauses at ellipses.';
-
-  const models: Array<'gemini-3.8-flash-lite-tts' | 'gemini-3.8-flash-tts'> = [
-    'gemini-3.8-flash-lite-tts',
+  const models: Array<'gemini-3.8-flash-tts' | 'gemini-3.8-flash-lite-tts'> = [
     'gemini-3.8-flash-tts',
+    'gemini-3.8-flash-lite-tts',
   ];
 
   let lastError: any = null;
   for (const model of models) {
     try {
-      const fullAudioBase64 = await synthesizeTtsClip(combinedScript, style, model, 800);
+      const scriptText = combinedParts.join(model === 'gemini-3.8-flash-tts' ? ' <breath> ' : ' ... ');
+      const fullAudioBase64 = await synthesizeTtsClip(
+        scriptText,
+        SIR_LAX_FOUNDER_VOICE_STYLE,
+        model,
+        800
+      );
       return {
         fullAudioBase64,
         mimeType: 'audio/wav',

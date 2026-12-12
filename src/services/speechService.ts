@@ -194,7 +194,7 @@ export class SpeechService {
       if (isExplicitFemale) score -= 200;
 
       if (lang.includes('en-ph') || lang.startsWith('fil') || lang.startsWith('tl')) {
-        score += 40;
+        score += 320;
       } else if (lang.includes('en-us')) {
         score += 25;
       } else if (lang.includes('en-gb')) {
@@ -308,7 +308,7 @@ export class SpeechService {
 
     (async () => {
       try {
-        const timeoutId = controller ? window.setTimeout(() => controller.abort(), 14000) : null;
+        const timeoutId = controller ? window.setTimeout(() => controller.abort(), 24000) : null;
         const audioUrl = await this.fetchFounderVoiceUrl(
           cleanText,
           controller ? controller.signal : (undefined as any)
