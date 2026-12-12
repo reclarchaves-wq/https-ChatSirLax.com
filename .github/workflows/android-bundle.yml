@@ -1,11 +1,14 @@
-name: Build Chat Sir Lax Play Store AAB (org.chatsirlax.tutor)
+name: Build Chat Sir Lax Android APK & AAB (org.chatsirlax.tutor)
 
 on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build-aab:
+  build-android:
     runs-on: ubuntu-latest
 
     steps:
@@ -29,6 +32,7 @@ jobs:
       - name: Install dependencies, typecheck, and sync Android assets
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_ANDROID_APK_URL: ${{ vars.VITE_ANDROID_APK_URL || format('https://github.com/{0}/releases/latest/download/ChatSirLax.apk', github.repository) }}
         run: |
           if [ -f package-lock.json ]; then
             npm ci || npm install
@@ -45,20 +49,63 @@ jobs:
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
             echo "KEYSTORE_FILE=release-keystore.jks" >> "$GITHUB_ENV"
+            echo "HAS_RELEASE_KEYSTORE=true" >> "$GITHUB_ENV"
           else
-            echo "No ANDROID_KEYSTORE_BASE64 secret set; building unsigned release AAB."
+            echo "HAS_RELEASE_KEYSTORE=false" >> "$GITHUB_ENV"
+            echo "No ANDROID_KEYSTORE_BASE64 secret set; will publish install-ready debug-signed APK alongside unsigned AAB."
           fi
 
       - name: Make Gradle wrapper executable
         run: chmod +x android/gradlew
 
-      - name: Build Google Play Store AAB
+      - name: Build Android APK & AAB
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew bundleRelease
+        run: |
+          if [ "$HAS_RELEASE_KEYSTORE" = "true" ]; then
+            ./gradlew assembleRelease bundleRelease
+            mkdir -p ../dist-apk
+            cp app/build/outputs/apk/release/app-release.apk ../dist-apk/ChatSirLax.apk
+          else
+            ./gradlew assembleDebug bundleRelease
+            mkdir -p ../dist-apk
+            cp app/build/outputs/apk/debug/app-debug.apk ../dist-apk/ChatSirLax.apk
+          fi
+
+      - name: Publish public GitHub Release for direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RELEASE_TAG="android-latest"
+          DIRECT_URL="https://github.com/${{ github.repository }}/releases/latest/download/ChatSirLax.apk"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist-apk/ChatSirLax.apk --clobber
+            gh release edit "$RELEASE_TAG" \
+              --target "${{ github.sha }}" \
+              --latest \
+              --notes "Direct Android APK install for Chat Sir Lax (org.chatsirlax.tutor). Public download URL: ${DIRECT_URL}"
+          else
+            gh release create "$RELEASE_TAG" dist-apk/ChatSirLax.apk \
+              --target "${{ github.sha }}" \
+              --title "Chat Sir Lax Android APK (Latest)" \
+              --notes "Direct Android APK install for Chat Sir Lax (org.chatsirlax.tutor). Public download URL: ${DIRECT_URL}" \
+              --latest
+          fi
+
+          echo "### Direct Android APK Download Link" >> "$GITHUB_STEP_SUMMARY"
+          echo "Share this public link with students and barangay hubs (no GitHub login needed):" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "$DIRECT_URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Direct Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChatSirLax-Android-APK
+          path: dist-apk/ChatSirLax.apk
+          retention-days: 90
 
       - name: Upload Play Store AAB artifact
         uses: actions/upload-artifact@v4

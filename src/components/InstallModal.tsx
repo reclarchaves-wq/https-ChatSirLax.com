@@ -11,6 +11,7 @@ import {
   Share2,
   Laptop,
   CheckCircle2,
+  Download,
 } from 'lucide-react';
 
 interface InstallModalProps {
@@ -20,6 +21,7 @@ interface InstallModalProps {
 
 export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const directApkUrl = (import.meta.env.VITE_ANDROID_APK_URL || '').trim();
   const [isCopied, setIsCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<'android' | 'ios' | 'pc'>(() =>
     isIOS ? 'ios' : 'android'
@@ -143,6 +145,22 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
                     ? 'Shortcut added to your home screen!'
                     : 'Running in standalone app mode!'}
                 </span>
+              </div>
+            )}
+
+            {directApkUrl && (
+              <div className="pt-2 border-t border-amber-200/80 space-y-1.5 text-left">
+                <a
+                  href={directApkUrl}
+                  download="ChatSirLax.apk"
+                  className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-xs"
+                >
+                  <Download size={16} />
+                  <span>Download Android APK Directly (No Play Store)</span>
+                </a>
+                <p className="text-[11px] text-stone-600 leading-snug text-center">
+                  Tap the downloaded <strong>ChatSirLax.apk</strong> file and allow &ldquo;Install unknown apps&rdquo; in Android Settings if prompted.
+                </p>
               </div>
             )}
           </div>
