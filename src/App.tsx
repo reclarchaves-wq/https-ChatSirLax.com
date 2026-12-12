@@ -14,6 +14,7 @@ import { FeedingTab } from './components/FeedingTab';
 import { MediaGalleryTab } from './components/MediaGalleryTab';
 import { DashboardTab } from './components/DashboardTab';
 import { AdUnitsTab } from './components/AdUnitsTab';
+import { DriveTab } from './components/DriveTab';
 import { FounderConsoleTab } from './components/FounderConsoleTab';
 import { Achievements } from './components/Achievements';
 import { RewardedAdModal } from './components/RewardedAdModal';
@@ -62,6 +63,7 @@ const VALID_TABS: TabKey[] = [
   'dashboard',
   'achievements',
   'monetization',
+  'drive',
   'founder-admin',
 ];
 
@@ -739,6 +741,8 @@ export default function App() {
             onOpenGovernance={handleOpenGovernance}
           />
         )}
+
+        {activeTab === 'drive' && <DriveTab packs={packs} authUser={authUser} />}
 
         {activeTab === 'founder-admin' && (
           <FounderConsoleTab

@@ -9,6 +9,7 @@ import {
   Trophy,
   UserCheck,
   ShieldAlert,
+  HardDrive,
 } from 'lucide-react';
 
 export type TabKey =
@@ -20,6 +21,7 @@ export type TabKey =
   | 'dashboard'
   | 'achievements'
   | 'monetization'
+  | 'drive'
   | 'founder-admin';
 
 interface NavigationProps {
@@ -98,6 +100,13 @@ export const Navigation: React.FC<NavigationProps> = ({
       icon: HeartHandshake,
       badge: 'Non-Profit',
       badgeColor: 'bg-emerald-600 text-white',
+    },
+    {
+      id: 'drive' as TabKey,
+      label: 'Google Drive',
+      icon: HardDrive,
+      badge: 'Sync & Backup',
+      badgeColor: 'bg-sky-600 text-white',
     },
     ...(isFounder
       ? [

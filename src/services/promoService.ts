@@ -59,7 +59,7 @@ async function postJsonWithFallback<T>(routePath: string, body: unknown, timeout
       } else {
         lastError = new Error(err?.message || 'Unable to connect to AI server.');
       }
-      if (i < endpoints.length - 1 && !err?.message?.includes('Gemini')) {
+      if (i < endpoints.length - 1 && !err?.message?.includes('not configured')) {
         continue;
       }
       throw lastError;

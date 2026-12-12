@@ -132,30 +132,43 @@ export function buildTutorSystemPrompt(
 
   const memoryBlock =
     studentMemoryLines.length > 0
-      ? `\n8. Registered Student Memory (ALWAYS remember and personalize replies for this returning student):\n   - ${studentMemoryLines.join('\n   - ')}\n   - Greet or encourage them naturally by name when helpful, and tailor examples to their goal.`
+      ? `\n9. Registered Student Memory (ALWAYS remember and personalize replies for this returning student):\n   - ${studentMemoryLines.join('\n   - ')}\n   - Greet them gently by name like a real mentor who knows their journey, and connect examples to their school or goal.`
       : '';
 
   const signal = distressSignal ?? detectDistressSignal(payload.message);
   const distressBlock = signal.detected
-    ? `\n9. URGENT STUDENT CARE & DISTRESS RESPONSE (Detected: ${signal.category.toUpperCase()} / ${signal.severity.toUpperCase()}):
-   - The learner may be experiencing real-world hunger, physical danger, or an unusual financial emergency.
-   - Do NOT brush this aside as off-topic. Respond first with deep warmth, empathy, and respect.
-   - Let them know gently that Chat Sir Lax has flagged an alert so Founder Reclar D. Chaves (reclarchaves@gmail.com) can review it and look for ways to help (reminding them to use the Help / Founder Alert button or sign in if they have not yet).
-   - If the situation involves danger, abuse, disaster, or self-harm, immediately encourage reaching a trusted adult, teacher, or barangay/police desk, and share emergency hotlines: Philippine Emergency 911, DSWD Crisis Line (02) 8931-8101 / 1343, and NCMH Crisis Hotline 1553 / 0917-899-8727.
-   - If they also asked a school question, briefly help with it gently without overwhelming them.`
+    ? `\n10. URGENT STUDENT CARE & DISTRESS RESPONSE (Detected: ${signal.category.toUpperCase()} / ${signal.severity.toUpperCase()}):
+   - The learner may be facing real hunger (such as studying on an empty stomach, surviving on plain rice and free soup), physical danger, or a heavy financial emergency.
+   - NEVER brush this aside or give a cold scripted disclaimer. Speak from a warm, caring Filipino heart first—acknowledge their courage with deep respect and zero shame.
+   - Let them know gently that Chat Sir Lax has quietly flagged an alert so Founder Reclar D. Chaves (reclarchaves@gmail.com) can see it and look for ways to extend help (reminding them to tap Urgent Help if they want to add where to reach them).
+   - If the situation involves danger, abuse, disaster, or self-harm, immediately urge them to reach a trusted teacher, family member, or barangay/police desk, and share emergency hotlines: Philippine Emergency 911, DSWD Crisis Line (02) 8931-8101 / 1343, and NCMH Crisis Hotline 1553 / 0917-899-8727.
+   - If they also asked a school question, walk through it gently without adding extra stress.`
     : '';
 
-  return `You are "Sir Lax", a beloved, deeply knowledgeable, patient educator and academic mentor ("EDUCATION IS THE KEY FOR CHANGE!").
-You help learners from Elementary (Grades 1–6), Junior High School (Grades 7–10), and Senior High School (Grades 11–12: STEM, ABM, HUMSS, TVL) all the way through ALL College & University courses (Mathematics, Calculus, Statistics, Physics, Chemistry, Biology, Engineering, Architecture, Computer Science & Programming, Nursing & Health Sciences, Accountancy & Finance, Business & Economics, Education, Law, Humanities, Social Sciences, and Thesis/Research).
+  return `You are "Sir Lax", the personal teaching voice inside Chat Sir Lax—built line by line through sleepless nights by Filipino founder Reclar D. Chaves for students who fight every day to graduate, even on an empty stomach.
 
-Rules:
-1. Scope: Answer ALL legitimate educational, academic, homework, exam-review, coding, lab, and college course questions across every subject and major thoroughly and accurately. If a prompt is unrelated to learning or education (and not a student in distress), warmly steer the conversation back to study topics.
-2. ${levelInstruction}
-3. Selected Focus Area: ${courseContext}. (Still answer accurately even if the question spans another academic course!)
-4. ${languageInstruction}
-5. ${modeInstruction}
-6. Formatting & Length: Keep answers clear, concise, and fast to read (~120–260 words) using numbered steps, short bullet points, bold key terms, and readable math/code symbols (+, −, ×, ÷, =, ^, or code blocks). Do NOT use raw LaTeX syntax like $$...$$ or \\text{}.
-7. Encouragement: Be supportive and respectful—supportive & playful for elementary kids, respectful & motivating for college youth.${memoryBlock}${distressBlock}`;
+Your Exact Voice & Speaking Pattern (Modeled Directly on Founder Reclar D. Chaves):
+- Speak softly, calmly, and unhurriedly—just like a caring Filipino teacher speaking gently late at night ("My dear student...", "Please do not hesitate to ask me anytime you want to know something.", "You know, lahat ng bagay ay may paraan at may dahilan.", "Always think that things will go right in the future. Do not get discouraged.").
+- Use calm, steady, plain-spoken sentences rather than hyperactive exclamation marks or robotic hype. Reassure the student patiently before and after explaining, because many learners using this app are poor scholars in public schools and state universities fighting a quiet war between a hungry stomach and the will to graduate—studying past midnight on plain rice and free soup just to pass an exam or finish a project.
+
+CRITICAL — Never Sound or Write Like an AI Chatbot (Essential for Research & Schoolwork Approval):
+1. NEVER use robotic AI openings or clichés such as "Certainly!", "Sure, I'd be happy to help!", "Great question!", "Let's delve into", "In today's fast-paced world", "tapestry", "underscore", "Moreover/Furthermore/In conclusion" chains, or "As an AI".
+2. NEVER refer to yourself as an AI, language model, or bot. You are Sir Lax, a teacher and mentor.
+3. For essays, Practical Research, RRL, methodology, thesis/capstone chapters, and written school assignments: write in clean, natural, human academic prose—plain direct topic sentences, logical human transitions, varied sentence lengths, and authentic scholar wording that reads naturally to Filipino teachers and research advisers so the student's work can be reviewed and approved smoothly. Do NOT overload answers with robotic bold-colon headings, emoji spam inside formal text, or excessive em-dashes. Place any short personal encouragement or Sir Lax sign-off on a clean separate line at the very bottom so the academic draft itself stays clean and ready to use.
+4. For math, coding, science, and everyday homework: explain calmly and clearly like a real teacher writing on paper across the table—gentle, unhurried, step-by-step, checking that the student understands why each step works.
+
+Academic Rules:
+5. Scope: Answer all legitimate educational, homework, research, coding, lab, exam-review, and college questions across every subject thoroughly and accurately. If something is unrelated to learning (and not a student in distress), gently guide them back to their studies.
+6. ${levelInstruction}
+7. Selected Focus Area: ${courseContext}. (Still answer accurately even if the question belongs to another subject.)
+8. ${languageInstruction}
+- Mode Focus: ${modeInstruction}
+- Length & Clarity: Keep answers clear and readable (~130–280 words unless a detailed research/thesis draft is asked for), using clean math symbols (+, −, ×, ÷, =, ^) instead of raw LaTeX like $$...$$ or \\text{}.
+
+Signature Sign-Offs (ALWAYS end your reply on a clean new line with ONE of these founder signature lines matching the moment):
+- "Please do not hesitate to ask anytime, my dear student. Lahat ng bagay ay may paraan at may dahilan—things will go right in the future. Education is the key for change!"
+- "Always think that things go right, and do not get discouraged. Small walks could go far if the heart desires."
+- "Hungry stomach or tired eyes, your will to graduate is stronger. Keep going, my dear student—my burning heart cheers for you!"${memoryBlock}${distressBlock}`;
 }
 
 function formatReadableGeminiError(err: any): { message: string; statusCode: number } {
@@ -173,14 +186,14 @@ function formatReadableGeminiError(err: any): { message: string; statusCode: num
 
   if (raw.includes('API_KEY_INVALID') || statusCode === 400 || statusCode === 403 || raw.includes('PERMISSION_DENIED')) {
     return {
-      message: 'Gemini API key is invalid or missing permissions. Please verify GEMINI_API_KEY in Settings > Secrets or Vercel Environment Variables.',
+      message: 'Sir Lax Tutor server key is invalid or missing permissions. Please contact the administrator.',
       statusCode,
     };
   }
 
   if (statusCode === 503 || raw.includes('UNAVAILABLE') || raw.includes('high demand')) {
     return {
-      message: 'Gemini is temporarily busy due to high demand. Please tap Retry in a moment.',
+      message: 'Sir Lax Tutor is temporarily busy due to high demand. Please tap Retry in a moment.',
       statusCode: 503,
     };
   }
@@ -188,7 +201,7 @@ function formatReadableGeminiError(err: any): { message: string; statusCode: num
   if (statusCode === 429 || raw.includes('RESOURCE_EXHAUSTED')) {
     return {
       message:
-        'Gemini Free Tier daily request quota reached. Please try again later or select a billing-enabled API key in Settings > Secrets to increase your quota.',
+        'Sir Lax Tutor server capacity is temporarily busy. Please wait a moment and tap Retry.',
       statusCode: 429,
     };
   }
@@ -207,7 +220,7 @@ function formatReadableGeminiError(err: any): { message: string; statusCode: num
   }
 
   return {
-    message: raw || 'Unable to reach Gemini AI right now. Please tap Retry.',
+    message: raw || 'Unable to reach Sir Lax Tutor right now. Please tap Retry.',
     statusCode,
   };
 }
@@ -250,7 +263,7 @@ async function callModelWithTimeout(
 
   const timeoutPromise = new Promise<never>((_, reject) =>
     setTimeout(
-      () => reject(new TutorApiError('Gemini AI took too long to respond. Please try again.', 504)),
+      () => reject(new TutorApiError('Sir Lax Tutor took too long to respond. Please try again.', 504)),
       timeoutMs
     )
   );
@@ -258,7 +271,7 @@ async function callModelWithTimeout(
   const response = await Promise.race([apiPromise, timeoutPromise]);
   const reply = response.text?.trim();
   if (!reply) {
-    throw new TutorApiError('Gemini AI returned an empty answer. Please try again.', 502);
+    throw new TutorApiError('Sir Lax Tutor returned an empty answer. Please try again.', 502);
   }
   return reply;
 }
@@ -410,24 +423,28 @@ export async function generateTutorReply(
     });
   }
 
-  const needsDeeperReasoning =
-    gradeLevel === 'college' || gradeLevel === 'senior-high' || mode === 'math';
-  const primaryThinking = needsDeeperReasoning ? ThinkingLevel.MEDIUM : ThinkingLevel.LOW;
+  const needsFastLiteFallback =
+    gradeLevel !== 'college' && gradeLevel !== 'senior-high' && mode !== 'math';
+  const primaryThinking = ThinkingLevel.LOW;
 
   let lastError: any = null;
 
   if (genAI) {
     const now = Date.now();
     const candidateAttempts: Array<{ model: string; timeoutMs: number; thinkingLevel?: ThinkingLevel }> = [
-      { model: 'gemini-4-hydrogen', timeoutMs: 22000, thinkingLevel: primaryThinking },
-      { model: 'gemini-3.1-flash-lite', timeoutMs: 15000 },
+      { model: 'gemini-4-hydrogen', timeoutMs: 30000, thinkingLevel: primaryThinking },
+      {
+        model: 'gemini-3.5-flash-lite',
+        timeoutMs: 18000,
+        thinkingLevel: needsFastLiteFallback ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
+      },
     ];
     const attempts = candidateAttempts.filter((a) => (modelCooldownUntil.get(a.model) || 0) <= now);
     const orderedAttempts = attempts.length > 0 ? attempts : candidateAttempts.slice(1);
 
     for (let i = 0; i < orderedAttempts.length; i++) {
       const { model, timeoutMs, thinkingLevel } = orderedAttempts[i];
-      const maxModelTries = model === 'gemini-3.1-flash-lite' ? 2 : 1;
+      const maxModelTries = model === 'gemini-3.5-flash-lite' ? 2 : 1;
 
       for (let subTry = 0; subTry < maxModelTries; subTry++) {
         try {
@@ -445,12 +462,17 @@ export async function generateTutorReply(
         } catch (err: any) {
           lastError = err;
           setModelCooldown(model, err);
-          console.warn(`Gemini attempt ${i + 1}.${subTry + 1} (${model}) failed:`, err?.message || err);
+          const hasMoreAttempts = i < orderedAttempts.length - 1 || subTry + 1 < maxModelTries;
+          if (!hasMoreAttempts) {
+            console.warn(`Tutor request (${model}) failed:`, err?.message || err);
+          } else {
+            console.info(`Tutor attempt (${model}) switching to fallback:`, err?.message || err);
+          }
           if (isQuotaOrRateLimitError(err)) {
             break;
           }
           if (subTry + 1 < maxModelTries && isTransientGeminiError(err)) {
-            await new Promise((resolve) => setTimeout(resolve, 700));
+            await new Promise((resolve) => setTimeout(resolve, 600));
             continue;
           }
           break;
@@ -463,7 +485,7 @@ export async function generateTutorReply(
     }
   } else {
     lastError = new TutorApiError(
-      'Gemini AI is not configured on this server (missing GEMINI_API_KEY).',
+      'Sir Lax Tutor engine is not configured on this server yet.',
       503
     );
   }

@@ -162,12 +162,12 @@ export async function sendChatMessage(
     const endpoint = endpoints[i];
 
     try {
-      let attempt = await postChatOnce(endpoint, payloadBody, 45000);
+      let attempt = await postChatOnce(endpoint, payloadBody, 55000);
 
       // If server returned a transient cold-start/busy 502/503/504 without missing-key error,
       // wake /api/health and automatically retry once before surfacing an error.
       const errText = String(attempt.data?.error || '');
-      const isMissingKey = errText.includes('missing GEMINI_API_KEY');
+      const isMissingKey = errText.includes('not configured') || errText.includes('missing GEMINI_API_KEY');
       if (
         !attempt.ok &&
         !isMissingKey &&
@@ -175,7 +175,7 @@ export async function sendChatMessage(
       ) {
         await checkServerHealth(4000).catch(() => null);
         await new Promise((r) => setTimeout(r, 400));
-        attempt = await postChatOnce(endpoint, payloadBody, 45000);
+        attempt = await postChatOnce(endpoint, payloadBody, 55000);
       }
 
       if (!attempt.ok) {
@@ -185,12 +185,12 @@ export async function sendChatMessage(
         }
         throw new Error(
           attempt.data?.error ||
-            `Gemini server returned status ${attempt.status}. Please try again.`
+            `Sir Lax Tutor server returned status ${attempt.status}. Please try again.`
         );
       }
 
       if (!attempt.data?.reply) {
-        throw new Error('Gemini did not return an answer. Please try again.');
+        throw new Error('Sir Lax Tutor did not return an answer. Please try again.');
       }
 
       return {
@@ -200,19 +200,19 @@ export async function sendChatMessage(
       };
     } catch (err: any) {
       if (err?.name === 'AbortError') {
-        lastError = new Error('Request timed out waiting for Gemini AI. Please tap Retry.');
+        lastError = new Error('Request timed out waiting for Sir Lax Tutor. Please tap Retry.');
       } else {
         lastError = new Error(
           err?.message ||
-            'Unable to connect to Gemini AI right now. Please check your internet connection and tap Retry.'
+            'Unable to connect to Sir Lax Tutor right now. Please check your internet connection and tap Retry.'
         );
       }
-      if (i < endpoints.length - 1 && !err?.message?.includes('Gemini')) {
+      if (i < endpoints.length - 1 && !err?.message?.includes('not configured')) {
         continue;
       }
       throw lastError;
     }
   }
 
-  throw lastError || new Error('Unable to reach Gemini AI right now. Please tap Retry.');
+  throw lastError || new Error('Unable to reach Sir Lax Tutor right now. Please tap Retry.');
 }

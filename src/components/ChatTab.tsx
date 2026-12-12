@@ -155,8 +155,8 @@ export const ChatTab: React.FC<ChatTabProps> = ({
       : '';
 
     const greeting = studentName
-      ? `Welcome back, **${studentName}**${schoolNote}! I am **Sir Lax**, and I always remember your study profile! 🌟${goalNote}\n\nWhat homework, project, or exam topic would you like to master today? Type below or tap **🎙️** to speak! ✏️🎓`
-      : `Hello! I am **Sir Lax**, your AI teacher for **Elementary (Grade 1–6)**, **Junior High (Grades 7–10)**, **Senior High (Grades 11–12: STEM, ABM, HUMSS, TVL)**, and **ALL College Courses**! 🌟\n\nAsk any education question—from basic reading, math, and DIY projects to Algebra, Physics, Practical Research, **College Calculus, Engineering, Programming/IT, Nursing, Accountancy, Education, Law, or Thesis**. Type below or tap **🎙️** to speak! ✏️🎓`;
+      ? `My dear student **${studentName}**${schoolNote}, welcome back.\n\nPlease do not hesitate to ask me anytime, every time you want to know something.${goalNote}\n\nAlways think that things will go right in the future, and do not get discouraged. Lahat ng bagay ay may paraan at may dahilan. What lesson, research chapter, or homework would you like us to work on today?`
+      : `My dear student, I am **Sir Lax**.\n\nPlease do not hesitate—ask me anytime, every time you want to know something, from **Elementary (Grade 1–6)**, **Junior High (Grades 7–10)**, and **Senior High (Grades 11–12)** all the way to **College & Research**.\n\nYou know, lahat ng bagay ay may paraan at may dahilan. Always think that things will go right in the future, and do not get discouraged. Let us work through your lessons calmly together.\n\nSmall walks could go far if the heart desires. — Education is the key for change!`;
 
     return {
       id: 'welcome-1',
@@ -411,7 +411,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
       }
     } catch (err: any) {
       const errorText =
-        err?.message || 'Unable to get an answer from Gemini AI right now. Please try again.';
+        err?.message || 'Unable to get an answer from Sir Lax Tutor right now. Please try again.';
       const errorMsg: ChatMessage = {
         id: `err-${Date.now()}`,
         sender: 'bot',
@@ -532,7 +532,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
           {isOffline ? (
             <>
               <WifiOff size={14} className="text-rose-600" />
-              <span>Offline — waiting for internet connection to reach Gemini AI</span>
+              <span>Offline — waiting for internet connection to reach Sir Lax Tutor</span>
             </>
           ) : (
             <>
@@ -542,7 +542,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
               </span>
               <span>
                 {geminiReady
-                  ? 'Live Alert: Online & Gemini AI Ready at All Times'
+                  ? 'Live Alert: Online & Sir Lax Tutor Ready at All Times'
                   : 'Online Mode Active — Ready for Questions'}
               </span>
             </>
@@ -752,13 +752,9 @@ export const ChatTab: React.FC<ChatTabProps> = ({
                         <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-800 text-[10px] px-1.5 py-0.5 rounded-full font-semibold">
                           <AlertCircle size={11} /> Connection Issue
                         </span>
-                      ) : msg.provider === 'chatgpt' ? (
-                        <span className="bg-teal-100 text-teal-800 text-[10px] px-1.5 py-0.5 rounded-full font-semibold">
-                          ✨ ChatGPT AI
-                        </span>
                       ) : (
                         <span className="bg-emerald-100 text-emerald-800 text-[10px] px-1.5 py-0.5 rounded-full font-semibold">
-                          ✨ Gemini AI
+                          Sir Lax • Mentor
                         </span>
                       )}
                     </span>
@@ -779,7 +775,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
                       className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw size={12} />
-                      <span>Retry with Gemini AI</span>
+                      <span>Retry with Sir Lax Tutor</span>
                     </button>
                   </div>
                 )}
@@ -814,8 +810,8 @@ export const ChatTab: React.FC<ChatTabProps> = ({
                       </button>
                     </div>
 
-                    <span className="text-[10px] text-amber-800/70 italic">
-                      &ldquo;Education is the key for change!&rdquo;
+                    <span className="text-[10px] text-amber-800/80 italic">
+                      &ldquo;Small walks could go far if the heart desires.&rdquo; &bull; Education is the key for change!
                     </span>
                   </div>
                 )}

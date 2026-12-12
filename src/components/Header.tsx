@@ -121,7 +121,7 @@ export const Header: React.FC<HeaderProps> = ({
             title={
               isOffline
                 ? 'No internet connection detected'
-                : 'Online — Sir Lax AI tutor is ready'
+                : 'Online — Sir Lax tutor is ready'
             }
           >
             {isOffline ? (
@@ -135,7 +135,7 @@ export const Header: React.FC<HeaderProps> = ({
             {isOffline
               ? 'Offline • Study Packs Ready'
               : geminiReady
-              ? 'Online • AI Ready'
+              ? 'Online • Sir Lax Ready'
               : 'Online • Ready'}
           </span>
 

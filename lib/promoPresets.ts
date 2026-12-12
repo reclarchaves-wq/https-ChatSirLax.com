@@ -33,12 +33,12 @@ export const PROMO_PRESET_SCRIPTS: Record<PromoAudience, PromoVideoScript> = {
     placeName: 'Kabacan, North Cotabato',
     introHeadline: 'Mabuhay! I am Sir Lax',
     introSubtitle: 'Kabacan School & Community Briefing',
-    introSpeech: 'Mabuhay Kabacan! I am Sir Lax, your free AI tutor.',
+    introSpeech: 'Mabuhay Kabacan! I am Sir Lax, your free study companion.',
     slides: [
       {
         id: 'tutor',
         badge: 'Feature 01',
-        headline: 'Free 24/7 AI Tutor',
+        headline: 'Free 24/7 Study Tutor',
         subtitle: 'Grades 1 to College • Simple English & Filipino Homework Help',
         spokenLine: 'Free homework tutoring from Grade 1 to College.',
         photoKey: 'elementary',
@@ -82,7 +82,7 @@ export const PROMO_PRESET_SCRIPTS: Record<PromoAudience, PromoVideoScript> = {
       {
         id: 'tutor',
         badge: 'Tulong 01',
-        headline: 'Libreng AI Tutor sa Phone',
+        headline: 'Libreng Tutor sa Phone',
         subtitle: 'Elementary hanggang College • Madaling English at Tagalog',
         spokenLine: 'Libreng tutor mula Elementary hanggang College.',
         photoKey: 'elementary',

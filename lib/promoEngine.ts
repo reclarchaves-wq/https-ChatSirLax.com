@@ -19,7 +19,7 @@ function createV1BetaClient(): GoogleGenAI {
   const apiKey = getConfiguredGeminiApiKey();
   if (!apiKey) {
     throw new PromoApiError(
-      'Gemini AI is not configured on this server (missing GEMINI_API_KEY).',
+      'Sir Lax Voice Engine is not configured on this server.',
       503
     );
   }
@@ -38,7 +38,7 @@ function createStandardClient(): GoogleGenAI {
   const apiKey = getConfiguredGeminiApiKey();
   if (!apiKey) {
     throw new PromoApiError(
-      'Gemini AI is not configured on this server (missing GEMINI_API_KEY).',
+      'Sir Lax Script Engine is not configured on this server.',
       503
     );
   }
@@ -74,18 +74,18 @@ function formatGeminiError(err: any): { message: string; statusCode: number } {
 
   if (statusCode === 400 || statusCode === 403 || raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED')) {
     return {
-      message: 'Gemini API key is invalid or missing permissions. Please verify GEMINI_API_KEY in Settings > Secrets.',
+      message: 'Sir Lax Voice server key is missing permissions. Please contact the administrator.',
       statusCode,
     };
   }
   if (statusCode === 429 || raw.includes('RESOURCE_EXHAUSTED')) {
     return {
-      message: 'Gemini request quota reached. Please wait a moment or check your API key tier in Settings > Secrets.',
+      message: 'Sir Lax Voice engine is temporarily busy. Please wait a moment and try again.',
       statusCode: 429,
     };
   }
   return {
-    message: raw || 'Unable to generate AI voice or script right now.',
+    message: raw || 'Unable to generate Sir Lax voice or script right now.',
     statusCode,
   };
 }
@@ -93,10 +93,11 @@ function formatGeminiError(err: any): { message: string; statusCode: number } {
 async function synthesizeTtsClip(
   text: string,
   style: string,
-  model: 'gemini-3.8-flash-lite-tts' | 'gemini-3.8-flash-tts' = 'gemini-3.8-flash-lite-tts'
+  model: 'gemini-3.8-flash-lite-tts' | 'gemini-3.8-flash-tts' = 'gemini-3.8-flash-lite-tts',
+  maxChars = 1500
 ): Promise<string> {
   const ttsAi = getTtsClient();
-  const cleanText = text.replace(/\s+/g, ' ').trim().slice(0, 600);
+  const cleanText = text.replace(/\s+/g, ' ').trim().slice(0, maxChars);
   if (!cleanText) {
     throw new PromoApiError('Narration text is empty.', 400);
   }
@@ -133,7 +134,61 @@ async function synthesizeTtsClip(
     }
   }
 
-  throw new PromoApiError('Gemini TTS did not return audio data.', 502);
+  throw new PromoApiError('Sir Lax Voice engine did not return audio data.', 502);
+}
+
+const SIR_LAX_FOUNDER_VOICE_STYLE =
+  'Deep, calm, unhurried Filipino male teacher speaking softly and sincerely from the heart at a low, steady, reassuring pitch, with gentle brief pauses between phrases, warm Filipino-English cadence, zero robotic urgency.';
+
+export async function synthesizeSirLaxSpeech(text: string): Promise<{
+  audioBase64: string;
+  mimeType: string;
+  modelUsed: string;
+}> {
+  const formattedText = text
+    .replace(/[*#_~`]/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+    .replace(/\n+/g, ' ... ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!formattedText) {
+    throw new PromoApiError('Speech text is empty.', 400);
+  }
+
+  const models: Array<'gemini-3.8-flash-lite-tts' | 'gemini-3.8-flash-tts'> = [
+    'gemini-3.8-flash-lite-tts',
+    'gemini-3.8-flash-tts',
+  ];
+
+  let lastError: any = null;
+  for (const model of models) {
+    try {
+      const audioBase64 = await synthesizeTtsClip(
+        formattedText,
+        SIR_LAX_FOUNDER_VOICE_STYLE,
+        model,
+        1500
+      );
+      return {
+        audioBase64,
+        mimeType: 'audio/wav',
+        modelUsed: model,
+      };
+    } catch (err: any) {
+      lastError = err;
+      const status = typeof err?.status === 'number' ? err.status : err?.statusCode;
+      const msg = String(err?.message || '');
+      if (status === 429 || status === 503 || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('UNAVAILABLE')) {
+        continue;
+      }
+      break;
+    }
+  }
+
+  const formatted = formatGeminiError(lastError);
+  throw new PromoApiError(formatted.message, formatted.statusCode);
 }
 
 export async function generatePromoVoiceSegments(input: {
@@ -151,7 +206,7 @@ export async function generatePromoVoiceSegments(input: {
     .join(' ... ');
 
   const style =
-    'Warm, heartfelt Filipino male teacher speaking clearly at an engaging, steady 20-second community briefing pace with brief natural pauses at ellipses.';
+    'Deep, calm, unhurried Filipino male teacher speaking softly and sincerely from the heart at a steady 20-second community briefing pace with brief natural pauses at ellipses.';
 
   const models: Array<'gemini-3.8-flash-lite-tts' | 'gemini-3.8-flash-tts'> = [
     'gemini-3.8-flash-lite-tts',
@@ -161,7 +216,7 @@ export async function generatePromoVoiceSegments(input: {
   let lastError: any = null;
   for (const model of models) {
     try {
-      const fullAudioBase64 = await synthesizeTtsClip(combinedScript, style, model);
+      const fullAudioBase64 = await synthesizeTtsClip(combinedScript, style, model, 800);
       return {
         fullAudioBase64,
         mimeType: 'audio/wav',

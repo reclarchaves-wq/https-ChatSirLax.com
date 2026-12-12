@@ -13,6 +13,7 @@ import {
 import {
   generateCustomVisionScript,
   generatePromoVoiceSegments,
+  synthesizeSirLaxSpeech,
 } from './lib/promoEngine';
 
 dotenv.config();
@@ -244,7 +245,23 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// Generate 20-second Sir Lax vision narration via Gemini TTS
+// Generate natural human Sir Lax voice audio for "Listen to Sir Lax"
+app.post('/api/speak', async (req, res) => {
+  try {
+    const { text } = req.body || {};
+    if (typeof text !== 'string' || !text.trim()) {
+      return res.status(400).json({ error: 'Text is required for speech.' });
+    }
+    const result = await synthesizeSirLaxSpeech(text);
+    return res.json(result);
+  } catch (error: any) {
+    const status = typeof error?.statusCode === 'number' ? error.statusCode : 500;
+    console.warn('Note handling /api/speak:', error?.message || error);
+    return res.status(status).json({ error: error?.message || 'Unable to generate Sir Lax voice.' });
+  }
+});
+
+// Generate 20-second Sir Lax vision narration via TTS
 app.post('/api/promo-voice', async (req, res) => {
   try {
     const { introText, featuresText, outroText } = req.body || {};
@@ -275,6 +292,26 @@ app.post('/api/promo-script', async (req, res) => {
     console.error('Error handling /api/promo-script:', error);
     return res.status(status).json({ error: error?.message || 'Unable to customize promo script.' });
   }
+});
+
+// Direct attachment download for the 20-second Kabacan HD MP4 briefing video
+app.get('/api/download-vision-video', (_req, res) => {
+  const publicVideoPath = path.resolve(__dirname, 'public', 'downloads', 'chat-sir-lax-kabacan-20s.mp4');
+  const distVideoPath = path.resolve(__dirname, 'dist', 'downloads', 'chat-sir-lax-kabacan-20s.mp4');
+  const targetPath = fs.existsSync(publicVideoPath)
+    ? publicVideoPath
+    : fs.existsSync(distVideoPath)
+    ? distVideoPath
+    : null;
+
+  if (!targetPath) {
+    return res.status(404).json({ error: 'The 20-second MP4 video file was not found on the server.' });
+  }
+
+  res.setHeader('Content-Type', 'video/mp4');
+  res.setHeader('Content-Disposition', 'attachment; filename="chat-sir-lax-kabacan-20s.mp4"');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  return res.sendFile(targetPath);
 });
 
 // Community impact API

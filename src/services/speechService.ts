@@ -1,8 +1,15 @@
-// Speech Synthesis & Recognition Service for Chat Sir Lax
+// Natural Human Voice & Speech Recognition Service for Chat Sir Lax
+import { getApiBaseUrl } from './chatService';
+
+const CLOUD_RUN_API_URL = 'https://ais-pre-zny3pqynnj3ze7qcc35dln-843808826475.asia-east1.run.app';
 
 export class SpeechService {
-  private static synth: SpeechSynthesis | null = typeof window !== 'undefined' ? window.speechSynthesis : null;
+  private static synth: SpeechSynthesis | null =
+    typeof window !== 'undefined' ? window.speechSynthesis : null;
   private static currentUtterance: SpeechSynthesisUtterance | null = null;
+  private static currentAudio: HTMLAudioElement | null = null;
+  private static activeFetchController: AbortController | null = null;
+  private static wavCache = new Map<string, string>();
   private static speakToken = 0;
 
   private static readonly FEMALE_VOICE_PATTERNS = [
@@ -85,7 +92,7 @@ export class SpeechService {
   ];
 
   public static isSpeechSynthesisSupported(): boolean {
-    return typeof window !== 'undefined' && 'speechSynthesis' in window;
+    return typeof window !== 'undefined' && ('Audio' in window || 'speechSynthesis' in window);
   }
 
   public static isSpeechRecognitionSupported(): boolean {
@@ -93,6 +100,69 @@ export class SpeechService {
       typeof window !== 'undefined' &&
       ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)
     );
+  }
+
+  private static cleanForSpeech(text: string): string {
+    return text
+      .replace(/[*#_~`]/g, '')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+      .replace(/\n+/g, ' ... ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  private static base64ToBlobUrl(base64: string, mimeType = 'audio/wav'): string {
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: mimeType });
+    return URL.createObjectURL(blob);
+  }
+
+  private static async fetchFounderVoiceUrl(cleanText: string, signal: AbortSignal): Promise<string | null> {
+    const cacheKey = cleanText.slice(0, 1500);
+    const cached = this.wavCache.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const primaryBase = getApiBaseUrl();
+    const endpoints = [`${primaryBase}/api/speak`];
+    if (primaryBase !== '' && typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
+      endpoints.push('/api/speak');
+    } else if (
+      primaryBase === '' &&
+      typeof window !== 'undefined' &&
+      window.location.origin !== CLOUD_RUN_API_URL &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1'
+    ) {
+      endpoints.push(`${CLOUD_RUN_API_URL}/api/speak`);
+    }
+
+    for (const endpoint of endpoints) {
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal,
+          body: JSON.stringify({ text: cacheKey }),
+        });
+        if (!res.ok) continue;
+        const data = await res.json().catch(() => null);
+        if (data?.audioBase64) {
+          const url = this.base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
+          this.wavCache.set(cacheKey, url);
+          return url;
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError') throw err;
+      }
+    }
+    return null;
   }
 
   private static selectMaleVoice(voices: SpeechSynthesisVoice[]): {
@@ -166,34 +236,17 @@ export class SpeechService {
     });
   }
 
-  public static speak(
-    text: string,
+  private static speakBrowserFallback(
+    cleanText: string,
+    token: number,
     onStart?: () => void,
     onEnd?: () => void,
     onError?: () => void
-  ): void {
+  ) {
     if (!this.synth) {
       if (onError) onError();
       return;
     }
-
-    // Cancel any ongoing speech and invalidate pending async starts
-    this.stopSpeaking();
-    const token = ++this.speakToken;
-
-    // Clean markdown, URLs, and emojis for smooth male voice reading
-    const cleanText = text
-      .replace(/[*#_~`]/g, '')
-      .replace(/https?:\/\/\S+/g, '')
-      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    if (!cleanText) {
-      if (onEnd) onEnd();
-      return;
-    }
-
     const synth = this.synth;
     this.getVoicesAsync(synth).then((voices) => {
       if (!this.synth || token !== this.speakToken) return;
@@ -205,9 +258,9 @@ export class SpeechService {
         utterance.voice = voice;
       }
 
-      // Warm, clear male teacher cadence
-      utterance.rate = 0.92;
-      utterance.pitch = isConfirmedMale ? 0.9 : 0.75;
+      // Calm, deep, unhurried male mentor cadence
+      utterance.rate = 0.86;
+      utterance.pitch = isConfirmedMale ? 0.84 : 0.72;
 
       utterance.onstart = () => {
         if (onStart) onStart();
@@ -228,8 +281,90 @@ export class SpeechService {
     });
   }
 
+  public static speak(
+    text: string,
+    onStart?: () => void,
+    onEnd?: () => void,
+    onError?: () => void
+  ): void {
+    this.stopSpeaking();
+    const token = ++this.speakToken;
+
+    const cleanText = this.cleanForSpeech(text);
+    if (!cleanText) {
+      if (onEnd) onEnd();
+      return;
+    }
+
+    const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+    if (!isOnline || typeof Audio === 'undefined') {
+      this.speakBrowserFallback(cleanText, token, onStart, onEnd, onError);
+      return;
+    }
+
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    this.activeFetchController = controller;
+    if (onStart) onStart();
+
+    (async () => {
+      try {
+        const timeoutId = controller ? window.setTimeout(() => controller.abort(), 14000) : null;
+        const audioUrl = await this.fetchFounderVoiceUrl(
+          cleanText,
+          controller ? controller.signal : (undefined as any)
+        ).finally(() => {
+          if (timeoutId) window.clearTimeout(timeoutId);
+        });
+
+        if (token !== this.speakToken) return;
+
+        if (audioUrl) {
+          const audio = new Audio(audioUrl);
+          this.currentAudio = audio;
+          audio.onended = () => {
+            if (this.currentAudio === audio) this.currentAudio = null;
+            if (token === this.speakToken && onEnd) onEnd();
+          };
+          audio.onerror = () => {
+            if (this.currentAudio === audio) this.currentAudio = null;
+            if (token === this.speakToken) {
+              this.speakBrowserFallback(cleanText, token, onStart, onEnd, onError);
+            }
+          };
+          await audio.play();
+          return;
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError' && token !== this.speakToken) {
+          return;
+        }
+      }
+
+      if (token === this.speakToken) {
+        this.speakBrowserFallback(cleanText, token, onStart, onEnd, onError);
+      }
+    })();
+  }
+
   public static stopSpeaking(): void {
     this.speakToken += 1;
+    if (this.activeFetchController) {
+      try {
+        this.activeFetchController.abort();
+      } catch {
+        // ignore
+      }
+      this.activeFetchController = null;
+    }
+    if (this.currentAudio) {
+      try {
+        this.currentAudio.pause();
+        this.currentAudio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      this.currentAudio = null;
+    }
     if (this.synth) {
       this.synth.cancel();
       this.currentUtterance = null;
@@ -249,7 +384,7 @@ export class SpeechService {
     const recognition = new SpeechRecognition();
     recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.lang = 'en-US'; // Works well with English and simple Tagalog accents
+    recognition.lang = 'en-US';
 
     recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;

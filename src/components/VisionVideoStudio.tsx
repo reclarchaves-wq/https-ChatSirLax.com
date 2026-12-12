@@ -14,7 +14,15 @@ import {
   AlertCircle,
   Monitor,
   Smartphone,
+  HardDrive,
+  ExternalLink,
+  Film,
 } from 'lucide-react';
+import {
+  connectGoogleDrive,
+  getAccessToken,
+  saveVisionVideoToDrive,
+} from '../services/driveService';
 import {
   PROMO_AUDIENCE_LABELS,
   PROMO_PRESET_SCRIPTS,
@@ -127,6 +135,9 @@ export const VisionVideoStudio: React.FC = () => {
   const [voiceClips, setVoiceClips] = useState<PromoVoiceClips | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSavingToDrive, setIsSavingToDrive] = useState<boolean>(false);
+  const [driveSavedLink, setDriveSavedLink] = useState<string | null>(null);
+  const [showMp4Preview, setShowMp4Preview] = useState<boolean>(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<Record<string, HTMLImageElement>>({});
@@ -626,7 +637,7 @@ export const VisionVideoStudio: React.FC = () => {
     }
   }, [getScriptVoiceKey, script]);
 
-  // Pre-generate Sir Lax Gemini AI narration once on first studio open when online
+  // Pre-generate Sir Lax narration once on first studio open when online
   useEffect(() => {
     if (didAutoGenerateRef.current) return;
     didAutoGenerateRef.current = true;
@@ -796,6 +807,32 @@ export const VisionVideoStudio: React.FC = () => {
     setStatusMessage(
       '20-second community video downloaded! Ready to play for your Principal and Barangay in Kabacan.'
     );
+  };
+
+  const handleSaveMp4ToDrive = async () => {
+    setIsSavingToDrive(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    setDriveSavedLink(null);
+    try {
+      if (!getAccessToken()) {
+        await connectGoogleDrive();
+      }
+      const saved = await saveVisionVideoToDrive();
+      setDriveSavedLink(saved.webViewLink || null);
+      setStatusMessage(
+        `Saved "${saved.name}" to your Google Drive ("Chat Sir Lax - Study & Community")! Ready to share with your Principal and Barangay.`
+      );
+    } catch (err: any) {
+      const code = err?.code || '';
+      if (code === 'auth/popup-closed-by-user') {
+        setErrorMessage('Google sign-in popup was closed before finishing. Click "Save MP4 to Google Drive" when ready.');
+      } else {
+        setErrorMessage(err?.message || 'Unable to save the 20-second MP4 to Google Drive right now.');
+      }
+    } finally {
+      setIsSavingToDrive(false);
+    }
   };
 
   const canvasW = aspectMode === '16:9' ? 1280 : 720;
@@ -1012,6 +1049,72 @@ export const VisionVideoStudio: React.FC = () => {
             </div>
           </div>
 
+          {/* Ready-Made HD MP4 Briefing (Instant Download + Google Drive Backup) */}
+          <div className="bg-amber-50 rounded-2xl border border-amber-200 p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-black uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                  <Film size={14} />
+                  <span>Ready-Made 20s Kabacan HD MP4 (1280x720)</span>
+                </p>
+                <p className="text-xs text-stone-700 mt-0.5">
+                  Includes Sir Lax voice intro, 4 features, warm background music, and Monday community invite.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMp4Preview((prev) => !prev)}
+                className="self-start sm:self-center px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-xs font-bold text-amber-900 transition cursor-pointer shrink-0"
+              >
+                {showMp4Preview ? 'Hide MP4 Player' : 'Preview MP4'}
+              </button>
+            </div>
+
+            {showMp4Preview && (
+              <div className="rounded-xl overflow-hidden bg-stone-950 border border-stone-800">
+                <video
+                  controls
+                  preload="metadata"
+                  src="/downloads/chat-sir-lax-kabacan-20s.mp4"
+                  className="w-full max-h-[320px] block"
+                />
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href="/api/download-vision-video"
+                download="chat-sir-lax-kabacan-20s.mp4"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
+              >
+                <Download size={16} />
+                <span>Download 20s HD MP4 Now</span>
+              </a>
+
+              <button
+                type="button"
+                disabled={isSavingToDrive || isExporting}
+                onClick={handleSaveMp4ToDrive}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
+              >
+                {isSavingToDrive ? <Loader2 size={16} className="animate-spin" /> : <HardDrive size={16} />}
+                <span>{isSavingToDrive ? 'Saving to Google Drive...' : 'Save MP4 to Google Drive'}</span>
+              </button>
+
+              {driveSavedLink && (
+                <a
+                  href={driveSavedLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-sky-300 hover:bg-sky-50 text-sky-800 text-xs font-bold transition"
+                >
+                  <ExternalLink size={14} />
+                  <span>Open in Drive</span>
+                </a>
+              )}
+            </div>
+          </div>
+
           {statusMessage && (
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm font-semibold text-emerald-900 flex items-center gap-2">
               <CheckCircle2 size={16} className="shrink-0 text-emerald-700" />
@@ -1035,7 +1138,7 @@ export const VisionVideoStudio: React.FC = () => {
                 Tailor for Your Audience
               </h4>
               <p className="text-xs text-stone-600 mt-0.5">
-                Pick who is watching on Monday or rewrite lines with Gemini AI.
+                Pick who is watching on Monday or let Sir Lax customize the script for your community.
               </p>
             </div>
 
